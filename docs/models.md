@@ -1,0 +1,106 @@
+# モデル
+
+## 量子化サフィックスの読み方
+
+WebLLM の model_id は `<モデル名>-<量子化>-MLC` の形をとる。
+
+| サフィックス | 意味 |
+|---|---|
+| `q4f16_1` | 重み 4bit、計算 fp16。**`shader-f16` 機能が必要** |
+| `q4f32_1` | 重み 4bit、計算 fp32。f16 非対応環境向け。容量は 20〜25% 増える |
+| `q3f16_1` | 重み 3bit、計算 fp16。70B クラスで使われる |
+| `q0f16` / `q0f32` | 量子化なし。135M や 360M のような小型でのみ現実的 |
+| `-1k` 付き | コンテキスト長を 1024 に削った版。KV キャッシュが減るぶん必要 VRAM が下がる |
+
+`q4f16_1` と `q4f32_1` の選択は実行時に決める。`adapter.features.has('shader-f16')` で分岐する。
+
+WebLLM の設定に `required_features: ["shader-f16"]` が宣言されているモデルと、宣言されていない `q4f16_1` モデルが混在している。**宣言の有無に依存せず、サフィックスが `f16` なら f16 が必要とみなす**方が安全である。
+
+## 一覧（実装で使う値）
+
+`vram_required_MB` は WebLLM の `prebuiltAppConfig` にある実値（0.2.84 時点）。初回ダウンロード量もほぼこの値になる。
+
+| ラベル | f16 版 model_id | MB | f32 版 model_id | MB |
+|---|---|---|---|---|
+| SmolLM2 360M | `SmolLM2-360M-Instruct-q4f16_1-MLC` | 376 | `SmolLM2-360M-Instruct-q4f32_1-MLC` | 580 |
+| Llama 3.2 1B | `Llama-3.2-1B-Instruct-q4f16_1-MLC` | 879 | `Llama-3.2-1B-Instruct-q4f32_1-MLC` | 1129 |
+| gemma-2 2B 日本語 | `gemma-2-2b-jpn-it-q4f16_1-MLC` | 1895 | `gemma-2-2b-jpn-it-q4f32_1-MLC` | 2509 |
+| Qwen3.5 2B | `Qwen3.5-2B-q4f16_1-MLC` | 2245 | （f16 のみ採用） | - |
+| Llama 3.2 3B | `Llama-3.2-3B-Instruct-q4f16_1-MLC` | 2264 | `Llama-3.2-3B-Instruct-q4f32_1-MLC` | 2952 |
+| Qwen3 4B | `Qwen3-4B-q4f16_1-MLC` | 3432 | `Qwen3-4B-q4f32_1-MLC` | 4328 |
+| Phi-4 mini | `Phi-4-mini-instruct-q4f16_1-MLC` | 3438 | `Phi-4-mini-instruct-q4f32_1-MLC` | 4221 |
+| Llama 3.1 8B | `Llama-3.1-8B-Instruct-q4f16_1-MLC` | 5001 | `Llama-3.1-8B-Instruct-q4f32_1-MLC` | 6101 |
+| Qwen3.5 9B | `Qwen3.5-9B-q4f16_1-MLC` | 6433 | `Qwen3.5-9B-q4f32_1-MLC` | 7545 |
+| Llama 3.1 70B | `Llama-3.1-70B-Instruct-q3f16_1-MLC` | 31153 | - | - |
+
+Phase 1 で使うのは Llama 3.2 1B（879MB）に固定する。70B は Phase 6 相当（後回し）。
+
+参考値: `Llama-2-13b-chat-hf-q4f16_1-MLC` が 11814MB、`gemma-2-9b-it-q4f32_1-MLC` が 8383MB。
+
+### 端末との対応
+
+| 端末 | 動くと見込むもの | 観測目的で選ばせるもの |
+|---|---|---|
+| Mac 64GB | 8B まで確実、9B も可、70B q3 は要検証 | - |
+| iPhone 15 | 360M と 1B | 3B 以上（落ち方を見る） |
+
+## コンテキスト長と VRAM
+
+パラメータ数だけでは決まらない。同じ `Llama-3.1-8B-Instruct-q4f16_1-MLC` でも、コンテキスト 4096 の版が 5001MB、1024 に削った `-1k` 版が 4598MB である。差は KV キャッシュで、コンテキスト長に比例して増える。
+
+測定レコードにはコンテキスト長を必ず含める（[data-model.md](./data-model.md)）。含めないと数字が比較できない。
+
+## データ構造
+
+ハードコードの配列にしない。「prebuilt + ユーザー追加分の合成」にしておく。prebuilt 外のモデル追加を後から数行で足せるようにするためで、ここを配列で固めると UI とキャッシュ管理を作り直すことになる。
+
+```ts
+interface ModelVariant { id: string; vramMB: number }
+
+interface ModelChoice {
+  key: string
+  label: string
+  f16: ModelVariant
+  f32?: ModelVariant   // 無い場合は f16 版のみ
+  note: string
+}
+```
+
+`src/lib/models.ts` に実装済みの下書きがある。
+
+## キャッシュの操作
+
+WebLLM が提供する API を使う。
+
+- `hasModelInCache(modelId, appConfig?)` — 一覧にキャッシュ済みバッジを出すのに使う
+- `deleteModelAllInfoInCache(modelId, appConfig?)` — 削除。重みと設定と lib をまとめて消す
+- `deleteModelInCache` / `deleteModelWasmInCache` — 部分削除
+
+## prebuilt 外のモデル
+
+`appConfig.model_list` にエントリを足せる。必要なのは2つの URL である。
+
+```ts
+const appConfig = {
+  model_list: [{
+    model: 'https://huggingface.co/.../my-model-MLC',  // 重み
+    model_id: 'MyModel-q4f16_1-MLC',
+    model_lib: 'https://.../my-model.wasm',            // コンパイル済みカーネル
+  }],
+}
+```
+
+動く可能性があるのは2パターンだけである。
+
+1. **HF の `mlc-ai/*-MLC` にあるが prebuilt 一覧に無いモデル。** 同じアーキテクチャの `model_lib` を流用できることが多い（公式にも NeuralHermes-Mistral が Mistral の lib を使い回す例がある）
+2. **自分で MLC LLM でコンパイルしたモデル。** `convert_weight` と `gen_config` とコンパイルを Python 側で回す
+
+**できないこと**: HF の生の safetensors や GGUF をそのまま読むこと。WebLLM はモデル固有のカーネルを事前にコンパイルする方式なので、対応する lib が存在しない重みは動かない。LM Studio が任意の GGUF を読めるのは llama.cpp が実行時にグラフを解釈するからで、この違いは原理的なものである（[tech-stack.md](./tech-stack.md)）。
+
+## model lib のバージョン紐付け
+
+`@mlc-ai/web-llm` 0.2.84 では `modelVersion = "v0_2_84/base"`、`modelLibURLPrefix = "https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/"` である。
+
+**web-llm を上げると model lib の URL が変わり、キャッシュが失効して数 GB の再ダウンロードが走る。** 依存の更新は測定の中断を意味するので、Phase の途中では上げない。上げるときは issue を立てて、更新前後で同じモデルを測り直す。
+
+第三者のリポジトリから実行コードを取得する構造なので、`verifyIntegrity`（SRI 検証）の API が用意されている。自前ホストする場合は重みと lib の URL を両方差し替える。
