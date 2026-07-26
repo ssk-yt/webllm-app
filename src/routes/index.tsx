@@ -5,10 +5,8 @@ export const Route = createFileRoute('/')({ component: Home })
 function Home() {
   return (
     <main>
-      <h1>Welcome to TanStack Start</h1>
-      <p>
-        Edit <code>src/routes/index.tsx</code> to get started.
-      </p>
+      <h1>webllm-app</h1>
+      <p>WebGPU の能力判定は #7、モデルのロードは #8 で入る。</p>
     </main>
   )
 }
