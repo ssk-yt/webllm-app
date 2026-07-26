@@ -37,9 +37,19 @@ npm run dev
 
 CI で検証できるのは型チェック、lint、ビルド、GPU に依存しないロジックのテストまで。GitHub Actions のランナーに GPU がないため、推論の動作確認は必ず実機で行う。実機確認が必要な issue には `needs-device` ラベルを付ける。
 
+## ドキュメント
+
+仕様の正は [`docs/`](./docs/) にある。開発を始めるときは次の3つを読む。
+
+1. [docs/concept.md](./docs/concept.md) — 何を作るか、作らないか、なぜそう決めたか
+2. [docs/webgpu-constraints.md](./docs/webgpu-constraints.md) — 実行環境の制約。実装前に必読
+3. [docs/workflow.md](./docs/workflow.md) — issue と PR の運用、CI の範囲
+
+技術選定の経緯は [docs/tech-stack.md](./docs/tech-stack.md)、DB と API の設計は [docs/data-model.md](./docs/data-model.md) と [docs/api.md](./docs/api.md)、開発環境の作り方は [docs/development.md](./docs/development.md) にある。
+
 ## 進め方
 
-Phase を milestone として切り、Phase ごとに親 issue を 1 本、作業単位の子 issue を 1 PR で閉じる。観測結果そのものは `finding` ラベルの issue に残す。
+Phase を milestone として切り、Phase ごとに親 issue を 1 本、作業単位の子 issue を 1 PR で閉じる。観測結果そのものは `finding` ラベルの issue に残す。Phase の内容は [docs/roadmap.md](./docs/roadmap.md)。
 
 ## ライセンス
 
