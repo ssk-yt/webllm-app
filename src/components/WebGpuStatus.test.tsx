@@ -1,49 +1,49 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
+import { expect, test } from 'vitest'
+import type { WebGpuStatus } from '#/lib/webgpu'
 import { WebGpuStatusPanel } from './WebGpuStatus'
 
-// 実機で確認できない4分岐（#7 の完了条件そのもの）をここで固定する。
-// GPU なしのランナーでも回るのは、判定の入口が navigator.gpu だけだからである
-afterEach(() => {
-  vi.unstubAllGlobals()
+test('判定前は何も断定しない', () => {
+  render(<WebGpuStatusPanel status={null} />)
+  expect(screen.getByText(/判定中/)).toBeDefined()
 })
 
-test('no-adapter: requestAdapter が null（GPU なし Linux、仮想マシン）', async () => {
-  vi.stubGlobal('navigator', { gpu: { requestAdapter: async () => null } })
-  render(<WebGpuStatusPanel />)
-  expect(await screen.findByText('WebGPU は利用できない')).toBeDefined()
+test('no-adapter は GPU が露出していないことを伝える', () => {
+  const status: WebGpuStatus = { available: false, reason: 'no-adapter' }
+  render(<WebGpuStatusPanel status={status} />)
   expect(screen.getByText('no-adapter')).toBeDefined()
   expect(screen.getByText(/GPU が露出していない/)).toBeDefined()
 })
 
-test('insecure-context: navigator.gpu が無く secure context でもない（http:// の LAN）', async () => {
-  vi.stubGlobal('navigator', {})
-  vi.stubGlobal('isSecureContext', false)
-  render(<WebGpuStatusPanel />)
-  expect(await screen.findByText('insecure-context')).toBeDefined()
+test('insecure-context は http:// が原因だと分かる文面になる', () => {
+  const status: WebGpuStatus = { available: false, reason: 'insecure-context' }
+  render(<WebGpuStatusPanel status={status} />)
+  expect(screen.getByText(/HTTPS でしか使えない/)).toBeDefined()
   expect(screen.getByText(/tailscale serve/)).toBeDefined()
 })
 
-test('unsupported: secure context なのに navigator.gpu が無い', async () => {
-  vi.stubGlobal('navigator', {})
-  vi.stubGlobal('isSecureContext', true)
-  render(<WebGpuStatusPanel />)
-  expect(await screen.findByText('unsupported')).toBeDefined()
+test('unsupported はブラウザ側の非対応として出る', () => {
+  const status: WebGpuStatus = { available: false, reason: 'unsupported' }
+  render(<WebGpuStatusPanel status={status} />)
+  expect(screen.getByText(/WebGPU を実装していない/)).toBeDefined()
 })
 
-test('available: 能力値が並ぶ', async () => {
-  vi.stubGlobal('navigator', {
-    gpu: {
-      requestAdapter: async () => ({
-        features: new Set(['shader-f16']),
-        limits: { maxBufferSize: 4_294_967_296, maxStorageBufferBindingSize: 134_217_728 },
-        info: { vendor: 'apple', architecture: 'metal-3', device: '', description: '' },
-      }),
+test('利用できる場合は能力値が並ぶ', () => {
+  const status: WebGpuStatus = {
+    available: true,
+    capabilities: {
+      hasF16: true,
+      maxBufferMB: 4096,
+      maxStorageBindingMB: 128,
+      vendor: 'apple',
+      architecture: 'metal-3',
+      device: 'unknown',
+      description: '',
     },
-  })
-  render(<WebGpuStatusPanel />)
-  expect(await screen.findByText('WebGPU は利用できる')).toBeDefined()
+  }
+  render(<WebGpuStatusPanel status={status} />)
+  expect(screen.getByText('WebGPU は利用できる')).toBeDefined()
   expect(screen.getByText('4096 MB')).toBeDefined()
   expect(screen.getByText('128 MB')).toBeDefined()
   expect(screen.getByText('apple')).toBeDefined()

@@ -1,28 +1,6 @@
-import { useEffect, useState } from 'react'
-import { detectWebGpu, UNAVAILABLE_MESSAGE, type WebGpuStatus } from '#/lib/webgpu'
+import { UNAVAILABLE_MESSAGE, type WebGpuStatus } from '#/lib/webgpu'
 
-/**
- * 判定は `navigator` を触るので、モジュールの評価時ではなくマウント後に走らせる。
- */
-export function useWebGpuStatus(): WebGpuStatus | null {
-  const [status, setStatus] = useState<WebGpuStatus | null>(null)
-
-  useEffect(() => {
-    let alive = true
-    detectWebGpu().then((s) => {
-      if (alive) setStatus(s)
-    })
-    return () => {
-      alive = false
-    }
-  }, [])
-
-  return status
-}
-
-export function WebGpuStatusPanel() {
-  const status = useWebGpuStatus()
-
+export function WebGpuStatusPanel({ status }: { status: WebGpuStatus | null }) {
   if (status === null) {
     return <p>WebGPU を判定中…</p>
   }
