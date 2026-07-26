@@ -16,9 +16,10 @@ Linux でできないのは推論の実行だけである。`requestAdapter()` �
 
 ```bash
 npm install
-npm run dev        # Vite dev server
+npm run dev        # Vite dev server（3000）
 npm run build      # dist/ に静的ファイルを出力
-npm run server     # dist/ を配信し、収集 API を開く
+npm run preview    # dist/ を配信する（3000）。収集 API は無い
+npm run server     # dist/ を配信し、収集 API を開く（Phase 2 で作る）
 npm run typecheck  # tsc --noEmit
 npm run lint       # biome ci
 npm run format     # biome format --write
@@ -34,16 +35,39 @@ npm test           # vitest
 ### 手順
 
 1. Linux（開発機）、Mac、iPhone のすべてに Tailscale を入れて同じ tailnet に入れる
-2. tailnet の管理画面で HTTPS 証明書を有効にする（MagicDNS が前提）
-3. Linux 側でアプリを起動する（`npm run dev` か `npm run server`）
-4. `tailscale serve` でそのポートを HTTPS に載せる。構文はバージョンで変わるので `tailscale serve --help` を確認する
-5. 発行された `https://<machine>.<tailnet>.ts.net` を Mac と iPhone で開く
+
+2. **tailnet の管理画面で HTTPS 証明書を有効にする**（MagicDNS が前提）。[admin console の DNS 設定](https://login.tailscale.com/admin/dns)で `Enable HTTPS`。有効になっているかは次で分かる。
+
+   ```bash
+   tailscale status --json | jq .CertDomains   # null なら未設定
+   ```
+
+   ここが未設定だと `tailscale serve` が証明書を取れない。**最初に確認する。**
+
+3. 自分のマシンの DNS 名を控える。
+
+   ```bash
+   tailscale status --json | jq -r .Self.DNSName   # 例: asus.tail13d614.ts.net.
+   ```
+
+4. Linux 側でアプリを起動する（`npm run dev` か `npm run preview`）。どちらも 3000 番。
+
+5. `tailscale serve` でそのポートを HTTPS に載せる。構文はバージョンで変わるので `tailscale serve --help` を確認する。1.98 では次の形。
+
+   ```bash
+   tailscale serve --bg 3000      # 背景で載せる
+   tailscale serve status         # 確認
+   tailscale serve reset          # 終わったら戻す
+   ```
+
+6. 発行された `https://<machine>.<tailnet>.ts.net` を Mac と iPhone で開く
 
 これで証明書のインストールなしに secure context が得られる。
 
 ### 注意
 
 - **`tailscale funnel` は使わない。** インターネットへの公開になり、認証のない測定の書き込み口が外に出る
+- **Vite は `localhost` 以外の Host を既定で弾く。** DNS リバインディング対策で、素のままだと `Blocked request. This host is not allowed.` が返る。`vite.config.ts` の `server.allowedHosts` / `preview.allowedHosts` に `.ts.net` を入れてあるので tailnet 越しなら通る。それ以外のホスト名で開くときは足す
 - PWA とオフライン起動の検証（Phase 5）は `npm run dev` ではなく `npm run server`（ビルド済み成果物）で行う。Service Worker の挙動が dev と本番で違う
 - iPhone で確認するときは、モデルのダウンロードに時間がかかるので Wi-Fi を確認する。1B でも 879MB ある
 
