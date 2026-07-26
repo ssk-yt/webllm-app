@@ -10,7 +10,5 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     setupFiles: ['./src/test-setup.ts'],
-    // GPU に依存しないロジックのテストは Phase 2 以降で足すので、今は 0 件で緑にする
-    passWithNoTests: true,
   },
 })
