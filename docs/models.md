@@ -53,7 +53,21 @@ Phase 1 で使うのは Llama 3.2 1B（879MB）に固定する。70B は Phase 6
 
 **Gemma 3 1B には f32 版が無い。** `shader-f16` の無い環境では落ちる。選択肢からは外さない（落ち方の観測が目的に含まれる）が、その旨は UI に出す。
 
-**Gemma 3 1B は prebuilt の設定のままではロードできない（#23）。** Gemma 3 は sliding window attention を使い、モデル側が `sliding_window_size: 512` を持つ。そこに prebuilt の `overrides` が `context_window_size: 4096` を重ねるので、両方が正の値になり web-llm 自身の検証に弾かれる。端末やブラウザに依存せず必ず失敗する。`chatOpts` で `context_window_size: -1` を渡して回避する。
+**Gemma 3 1B は prebuilt の設定のままではロードできない（#23）。** Gemma 3 は sliding window attention を使い、モデル側が `sliding_window_size: 512` を持つ。そこに prebuilt の `overrides` が `context_window_size: 4096` を重ねるので、両方が正の値になり web-llm 自身の検証に弾かれる。端末やブラウザに依存せず必ず失敗する。
+
+sliding window を使うモデルには web-llm 側の検証が 3 つあり、**全部を満たす組で渡さないと通らない。** 1 つ直すと次が出るので、まとめて指定する。
+
+```ts
+chatOpts: { context_window_size: -1, sliding_window_size: 512, attention_sink_size: 0 }
+```
+
+| 検証 | 条件 | 違反時 |
+|---|---|---|
+| 1 | `context_window_size` と `sliding_window_size` の両方が `-1` 以外 | `WindowSizeConfigurationError` |
+| 2 | sliding window を使うのに `attention_sink_size` が負 | `AttentionSinkSizeError` |
+| 3 | どちらも `-1` | `WindowSizeSpecificationError` |
+
+`attention_sink_size: 0` は attention sink 無しの通常の sliding window を意味する。
 
 この結果、**Gemma 3 1B の実効コンテキストは 512 であり、他のモデルの 4096 とは違う。** 測定レコードにはこちらを載せる。並べて tok/s を比較すると意味が壊れる。
 
