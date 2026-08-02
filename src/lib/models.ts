@@ -1,3 +1,5 @@
+import type { ChatOptions } from '@mlc-ai/web-llm'
+
 /**
  * 扱うモデルの定義。
  *
@@ -18,7 +20,19 @@ export interface ModelChoice {
   f16: ModelVariant
   /** f16 版しか無いモデルがあるので任意 */
   f32?: ModelVariant
+  /**
+   * 実際に効くコンテキスト長。測定レコードに載せる値でもある。
+   *
+   * sliding window を使うモデルでは prebuilt の `context_window_size` ではなく
+   * window のサイズがこれになる。両者を取り違えると tok/s の比較が壊れる。
+   */
   contextWindow: number
+  /**
+   * prebuilt の `overrides` に重ねる設定。指定しなければ prebuilt のまま。
+   *
+   * prebuilt に載っている＝そのまま動く、ではない（#23）。
+   */
+  chatOpts?: ChatOptions
   note: string
 }
 
@@ -46,8 +60,14 @@ export const MODEL_CHOICES: ModelChoice[] = [
     label: 'Gemma 3 1B',
     // f32 版が prebuilt に無い。shader-f16 が無い環境では落ちるが、選ばせないようにはしない
     f16: { id: 'gemma3-1b-it-q4f16_1-MLC', vramMB: 711 },
-    contextWindow: 4096,
-    note: '多言語対応。Llama 3.2 1B より小さいので、iPhone の予算内で日本語を試す本命',
+    // Gemma 3 は sliding window attention を使う。prebuilt の overrides が
+    // context_window_size: 4096 を重ねてくるが、モデル側は sliding_window_size: 512 を
+    // 持っているので、両方が正の値になって web-llm 自身の検証に弾かれる。
+    // prebuilt のままでは端末に関係なく必ず失敗する（#23）
+    chatOpts: { context_window_size: -1, sliding_window_size: 512 },
+    // 実際に効くのは sliding window の 512。他のモデルの 4096 と並べて比較しない
+    contextWindow: 512,
+    note: '多言語対応。Llama 3.2 1B より小さいので、iPhone の予算内で日本語を試す本命。コンテキストは 512',
   },
   {
     key: 'llama-3.2-1b',

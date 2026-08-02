@@ -66,9 +66,13 @@ export function useMlcEngine(): UseMlcEngine {
         // ワーカーを作り直さず reload で差し替える。前のモデルの GPU バッファは
         // WebLLM 側で解放されるので、二重に確保した状態を経由しない
         existing.setInitProgressCallback((r) => onProgress(r.progress, r.text))
-        await existing.reload(variant.id)
+        await existing.reload(variant.id, choice.chatOpts)
       } else {
-        const engine = await createEngine(variant.id, (r) => onProgress(r.progress, r.text))
+        const engine = await createEngine(
+          variant.id,
+          (r) => onProgress(r.progress, r.text),
+          choice.chatOpts,
+        )
         if (!aliveRef.current) {
           await engine.unload().catch(() => {})
           return
