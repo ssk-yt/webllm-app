@@ -131,7 +131,7 @@ function ModelRow({
           disabled={disabled}
           onChange={() => onSelect(choice.key)}
         />{' '}
-        {choice.label} — {variant.vramMB} MB
+        {choice.label} — {variant.vramMB} MB ・ctx {choice.contextWindow}
         {cached === true && <> ・キャッシュ済み</>}
         {variant.id === loadedId && <> ・ロード中</>}
         {looksTooLarge(variant, deviceMemoryGB) && <> ・この端末には大きすぎる可能性</>}

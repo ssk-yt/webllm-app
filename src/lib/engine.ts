@@ -1,4 +1,4 @@
-import type { InitProgressReport, WebWorkerMLCEngine } from '@mlc-ai/web-llm'
+import type { ChatOptions, InitProgressReport, WebWorkerMLCEngine } from '@mlc-ai/web-llm'
 
 /**
  * ワーカーの生成。
@@ -27,11 +27,15 @@ export type EngineProgress = InitProgressReport
 export async function createEngine(
   modelId: string,
   onProgress: (report: EngineProgress) => void,
+  chatOpts?: ChatOptions,
 ): Promise<WebWorkerMLCEngine> {
   const { CreateWebWorkerMLCEngine } = await loadWebLlm()
-  return CreateWebWorkerMLCEngine(createMlcWorker(), modelId, {
-    initProgressCallback: onProgress,
-  })
+  return CreateWebWorkerMLCEngine(
+    createMlcWorker(),
+    modelId,
+    { initProgressCallback: onProgress },
+    chatOpts,
+  )
 }
 
 /** ロード前に呼んで初回かどうかを見分ける。2 回目が速いことの確認に要る */

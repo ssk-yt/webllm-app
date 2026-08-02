@@ -53,6 +53,12 @@ Phase 1 で使うのは Llama 3.2 1B（879MB）に固定する。70B は Phase 6
 
 **Gemma 3 1B には f32 版が無い。** `shader-f16` の無い環境では落ちる。選択肢からは外さない（落ち方の観測が目的に含まれる）が、その旨は UI に出す。
 
+**Gemma 3 1B は prebuilt の設定のままではロードできない（#23）。** Gemma 3 は sliding window attention を使い、モデル側が `sliding_window_size: 512` を持つ。そこに prebuilt の `overrides` が `context_window_size: 4096` を重ねるので、両方が正の値になり web-llm 自身の検証に弾かれる。端末やブラウザに依存せず必ず失敗する。`chatOpts` で `context_window_size: -1` を渡して回避する。
+
+この結果、**Gemma 3 1B の実効コンテキストは 512 であり、他のモデルの 4096 とは違う。** 測定レコードにはこちらを載せる。並べて tok/s を比較すると意味が壊れる。
+
+**`prebuiltAppConfig` に載っている＝そのまま動く、ではない。** 一覧に足すときは `vram_required_MB` の存在確認だけでなく、実際にロードが通るところまで確認する。
+
 **`gemma-2-2b-jpn-it` には `-1k` 版が無い。** コンテキストを削って必要量を下げる手が使えない唯一の候補である。
 
 ### 端末との対応

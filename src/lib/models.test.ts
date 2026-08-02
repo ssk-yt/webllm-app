@@ -49,6 +49,24 @@ test('パラメータ数と必要 VRAM は対応しない', () => {
   expect(gemma3.f16.vramMB).toBeLessThan(llama1b.f16.vramMB)
 })
 
+test('Gemma 3 は sliding window の設定を明示する。prebuilt のままでは必ず失敗する（#23）', () => {
+  // context_window_size と sliding_window_size が両方とも正だと web-llm が弾く
+  expect(gemma3.chatOpts?.context_window_size).toBe(-1)
+  expect(gemma3.chatOpts?.sliding_window_size).toBe(512)
+})
+
+test('実際に効くコンテキスト長を持つ。prebuilt の 4096 ではない', () => {
+  // 512 と 4096 を並べて tok/s を比較すると意味が壊れる
+  expect(gemma3.contextWindow).toBe(512)
+  expect(llama1b.contextWindow).toBe(4096)
+})
+
+test('sliding window を使わないモデルは chatOpts を持たない', () => {
+  for (const m of MODEL_CHOICES.filter((m) => m.key !== 'gemma3-1b')) {
+    expect(m.chatOpts).toBeUndefined()
+  }
+})
+
 test('quantizationOf が model_id からサフィックスを切り出す', () => {
   expect(quantizationOf('Llama-3.2-1B-Instruct-q4f16_1-MLC')).toBe('q4f16_1')
   expect(quantizationOf('SmolLM2-360M-Instruct-q4f32_1-MLC')).toBe('q4f32_1')

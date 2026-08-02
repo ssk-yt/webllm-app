@@ -33,9 +33,10 @@ const panel = (over: Partial<Parameters<typeof ModelLoaderPanel>[0]> = {}) => (
 
 test('候補が必要 VRAM つきで並ぶ', () => {
   render(panel())
-  expect(screen.getByText(/SmolLM2 360M — 376 MB/)).toBeDefined()
-  expect(screen.getByText(/Gemma 3 1B — 711 MB/)).toBeDefined()
-  expect(screen.getByText(/gemma-2 2B 日本語 — 1895 MB/)).toBeDefined()
+  expect(screen.getByText(/SmolLM2 360M — 376 MB ・ctx 4096/)).toBeDefined()
+  // Gemma 3 だけ sliding window の 512。4096 と並べて比較させない
+  expect(screen.getByText(/Gemma 3 1B — 711 MB ・ctx 512/)).toBeDefined()
+  expect(screen.getByText(/gemma-2 2B 日本語 — 1895 MB ・ctx 4096/)).toBeDefined()
   expect(screen.getAllByRole('radio')).toHaveLength(5)
 })
 
@@ -72,7 +73,7 @@ test('搭載メモリが読める端末では大きすぎる候補に印を付�
 
 test('キャッシュ済みが分かる', () => {
   render(panel({ cache: { 'gemma3-1b': true, 'llama-3.2-1b': false } }))
-  expect(screen.getByText(/Gemma 3 1B — 711 MB ・キャッシュ済み/)).toBeDefined()
+  expect(screen.getByText(/Gemma 3 1B — 711 MB ・ctx 512 ・キャッシュ済み/)).toBeDefined()
 })
 
 test('WebGPU が使えないならロードさせない', () => {
