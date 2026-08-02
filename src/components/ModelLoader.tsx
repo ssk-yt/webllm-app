@@ -1,6 +1,4 @@
-import type { CacheStatus } from '#/hooks/useCachedModels'
 import type { EngineState } from '#/hooks/useMlcEngine'
-import type { ModelChoice } from '#/lib/models'
 import { looksTooLarge, MODEL_CHOICES, selectVariant } from '#/lib/models'
 import type { WebGpuStatus } from '#/lib/webgpu'
 
@@ -8,7 +6,8 @@ interface Props {
   gpu: WebGpuStatus | null
   state: EngineState
   selectedKey: string
-  cache: CacheStatus
+  /** 選択中のモデルがキャッシュ済みか。判定中は null */
+  cached: boolean | null
   deviceMemoryGB: number | undefined
   onSelect: (key: string) => void
   onLoad: () => void
@@ -18,7 +17,7 @@ export function ModelLoaderPanel({
   gpu,
   state,
   selectedKey,
-  cache,
+  cached,
   deviceMemoryGB,
   onSelect,
   onLoad,
@@ -37,28 +36,56 @@ export function ModelLoaderPanel({
   const hasF16 = gpu.capabilities.hasF16
   const loading = state.phase === 'loading'
   const loadedId = state.phase === 'ready' ? state.variant.id : null
-  const selected = MODEL_CHOICES.find((m) => m.key === selectedKey) ?? MODEL_CHOICES[0]
-  const selectedVariant = selectVariant(selected, hasF16)
+
+  const choice = MODEL_CHOICES.find((m) => m.key === selectedKey) ?? MODEL_CHOICES[0]
+  const variant = selectVariant(choice, hasF16)
+  const fellBackToF32 = !hasF16 && choice.f32 !== undefined
+  // f32 版が無いモデルを f16 非対応の環境で選ぶと落ちる。止めはしないが黙ってもいない
+  const willLikelyFailOnF16 = !hasF16 && choice.f32 === undefined
 
   return (
     <section>
       <h2>モデル</h2>
 
-      <ul>
-        {MODEL_CHOICES.map((choice) => (
-          <ModelRow
-            key={choice.key}
-            choice={choice}
-            hasF16={hasF16}
-            selected={choice.key === selectedKey}
-            cached={cache[choice.key]}
-            loadedId={loadedId}
-            deviceMemoryGB={deviceMemoryGB}
-            disabled={loading}
-            onSelect={onSelect}
-          />
+      {/* 159 件あるのでラジオでは並べきれない。必要 VRAM の小さい順 */}
+      <select
+        aria-label="モデル"
+        value={choice.key}
+        disabled={loading}
+        onChange={(e) => onSelect(e.target.value)}
+      >
+        {MODEL_CHOICES.map((m) => (
+          <option key={m.key} value={m.key}>
+            {m.label} — {selectVariant(m, hasF16).vramMB} MB ・ctx {m.contextWindow}
+          </option>
         ))}
-      </ul>
+      </select>
+
+      <dl>
+        <dt>model_id</dt>
+        <dd>
+          <code>{variant.id}</code>
+        </dd>
+        <dt>必要 VRAM</dt>
+        <dd>
+          {variant.vramMB} MB
+          {looksTooLarge(variant, deviceMemoryGB) && <> — この端末には大きすぎる可能性</>}
+        </dd>
+        <dt>コンテキスト長</dt>
+        <dd>{choice.contextWindow}</dd>
+        <dt>キャッシュ</dt>
+        <dd>
+          {cached === null ? '確認中…' : cached ? 'キャッシュ済み' : '未ダウンロード'}
+          {variant.id === loadedId && <> ・ロード中</>}
+        </dd>
+      </dl>
+
+      {choice.note && <p>{choice.note}</p>}
+      {fellBackToF32 && <p>shader-f16 が無いので q4f32 版を使う。</p>}
+      {willLikelyFailOnF16 && (
+        <p>f32 版が無い。shader-f16 が無いこの端末では落ちる見込み。それでも選択は止めない。</p>
+      )}
+      {choice.vlm && <p>画像も扱えるモデルだが、このアプリはテキストのみで使う。</p>}
 
       {deviceMemoryGB === undefined && (
         // iOS Safari では端末の RAM もタブの上限も読めない。
@@ -66,8 +93,8 @@ export function ModelLoaderPanel({
         <p>この端末では搭載メモリを読み取れないので、載るかどうかの事前判定はできない。</p>
       )}
 
-      <button type="button" onClick={onLoad} disabled={loading || selectedVariant.id === loadedId}>
-        {selectedVariant.id === loadedId ? 'ロード済み' : loadedId ? '切り替える' : 'ロードする'}
+      <button type="button" onClick={onLoad} disabled={loading || variant.id === loadedId}>
+        {variant.id === loadedId ? 'ロード済み' : loadedId ? '切り替える' : 'ロードする'}
       </button>
 
       {loading && (
@@ -93,55 +120,5 @@ export function ModelLoaderPanel({
         </p>
       )}
     </section>
-  )
-}
-
-function ModelRow({
-  choice,
-  hasF16,
-  selected,
-  cached,
-  loadedId,
-  deviceMemoryGB,
-  disabled,
-  onSelect,
-}: {
-  choice: ModelChoice
-  hasF16: boolean
-  selected: boolean
-  cached: boolean | undefined
-  loadedId: string | null
-  deviceMemoryGB: number | undefined
-  disabled: boolean
-  onSelect: (key: string) => void
-}) {
-  const variant = selectVariant(choice, hasF16)
-  const fellBackToF32 = !hasF16 && choice.f32 !== undefined
-  // f32 版が無いモデルを f16 非対応の環境で選ぶと落ちる。止めはしないが黙ってもいない
-  const willLikelyFailOnF16 = !hasF16 && choice.f32 === undefined
-
-  return (
-    <li>
-      <label>
-        <input
-          type="radio"
-          name="model"
-          value={choice.key}
-          checked={selected}
-          disabled={disabled}
-          onChange={() => onSelect(choice.key)}
-        />{' '}
-        {choice.label} — {variant.vramMB} MB ・ctx {choice.contextWindow}
-        {cached === true && <> ・キャッシュ済み</>}
-        {variant.id === loadedId && <> ・ロード中</>}
-        {looksTooLarge(variant, deviceMemoryGB) && <> ・この端末には大きすぎる可能性</>}
-      </label>
-      <div>
-        <code>{variant.id}</code>
-        {fellBackToF32 && <> （shader-f16 が無いので q4f32 版）</>}
-        {willLikelyFailOnF16 && <> （f32 版が無い。shader-f16 が無いこの端末では落ちる見込み）</>}
-      </div>
-      <div>{choice.note}</div>
-    </li>
   )
 }
