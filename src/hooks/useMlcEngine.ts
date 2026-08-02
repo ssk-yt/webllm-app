@@ -29,7 +29,8 @@ export interface UseMlcEngine {
 }
 
 /**
- * ロードは自動で始めない。初回は 879MB のダウンロードが走るので、明示の操作を要る形にする。
+ * ロードは自動で始めない。初回は数百 MB から 2GB 弱のダウンロードが走るので、
+ * 明示の操作を要る形にする。
  */
 export function useMlcEngine(): UseMlcEngine {
   const [state, setState] = useState<EngineState>({ phase: 'idle' })
@@ -52,24 +53,30 @@ export function useMlcEngine(): UseMlcEngine {
     // 経過時間はここから測る。Phase 2 の測定レコードもこの地点を起点にする
     const startedAt = performance.now()
 
-    setState({ phase: 'loading', variant, fromCache, progress: 0, text: '起動中…' })
+    const onProgress = (progress: number, text: string) => {
+      if (!aliveRef.current) return
+      setState({ phase: 'loading', variant, fromCache, progress, text })
+    }
+
+    onProgress(0, '起動中…')
 
     try {
-      const engine = await createEngine(variant.id, (report) => {
-        if (!aliveRef.current) return
-        setState({
-          phase: 'loading',
-          variant,
-          fromCache,
-          progress: report.progress,
-          text: report.text,
-        })
-      })
-      if (!aliveRef.current) {
-        await engine.unload().catch(() => {})
-        return
+      const existing = engineRef.current
+      if (existing) {
+        // ワーカーを作り直さず reload で差し替える。前のモデルの GPU バッファは
+        // WebLLM 側で解放されるので、二重に確保した状態を経由しない
+        existing.setInitProgressCallback((r) => onProgress(r.progress, r.text))
+        await existing.reload(variant.id)
+      } else {
+        const engine = await createEngine(variant.id, (r) => onProgress(r.progress, r.text))
+        if (!aliveRef.current) {
+          await engine.unload().catch(() => {})
+          return
+        }
+        engineRef.current = engine
       }
-      engineRef.current = engine
+
+      if (!aliveRef.current) return
       setState({
         phase: 'ready',
         variant,
