@@ -2,7 +2,7 @@
  * 扱うモデルの定義。
  *
  * ハードコードの配列にしない、というのが docs/models.md の決定である。Phase 3 で
- * prebuilt とユーザー追加分の合成に広げるので、今は 1B だけを持つが構造は変えない。
+ * prebuilt とユーザー追加分の合成に広げるので、いまは 3 本だけ持つが構造は変えない。
  */
 
 export interface ModelVariant {
@@ -22,14 +22,63 @@ export interface ModelChoice {
   note: string
 }
 
-/** Phase 1 はこれ 1 本に固定する（issue #8） */
-export const PHASE1_MODEL: ModelChoice = {
-  key: 'llama-3.2-1b',
-  label: 'Llama 3.2 1B',
-  f16: { id: 'Llama-3.2-1B-Instruct-q4f16_1-MLC', vramMB: 879 },
-  f32: { id: 'Llama-3.2-1B-Instruct-q4f32_1-MLC', vramMB: 1129 },
-  contextWindow: 4096,
-  note: 'Phase 1 の貫通用。iPhone 15 でも載る想定',
+/**
+ * 選べるモデル。値は 0.2.84 の `prebuiltAppConfig` で実在を確認済み。
+ *
+ * **iPhone クラスの端末に載る予算で選んでいる。** Mac で大きいモデルを回して質を見ても
+ * 「電話で使えるか」の答えにならないので、候補の上限を 2GB 弱に置く。
+ *
+ * 必要 VRAM の小さい順。パラメータ数の順ではないことに注意する。Qwen3 0.6B (1403MB) は
+ * Llama 3.2 1B (879MB) より大きく、gemma3 1B (711MB) はさらに小さい。語彙サイズと
+ * KV キャッシュが効くので、パラメータ数から必要量は推定できない。
+ */
+export const MODEL_CHOICES: ModelChoice[] = [
+  {
+    key: 'smollm2-360m',
+    label: 'SmolLM2 360M',
+    f16: { id: 'SmolLM2-360M-Instruct-q4f16_1-MLC', vramMB: 376 },
+    f32: { id: 'SmolLM2-360M-Instruct-q4f32_1-MLC', vramMB: 580 },
+    contextWindow: 4096,
+    note: '最小。1B が落ちる端末で、上限を超えているのか実装側の問題かを切り分けるのに使う',
+  },
+  {
+    key: 'gemma3-1b',
+    label: 'Gemma 3 1B',
+    // f32 版が prebuilt に無い。shader-f16 が無い環境では落ちるが、選ばせないようにはしない
+    f16: { id: 'gemma3-1b-it-q4f16_1-MLC', vramMB: 711 },
+    contextWindow: 4096,
+    note: '多言語対応。Llama 3.2 1B より小さいので、iPhone の予算内で日本語を試す本命',
+  },
+  {
+    key: 'llama-3.2-1b',
+    label: 'Llama 3.2 1B',
+    f16: { id: 'Llama-3.2-1B-Instruct-q4f16_1-MLC', vramMB: 879 },
+    f32: { id: 'Llama-3.2-1B-Instruct-q4f32_1-MLC', vramMB: 1129 },
+    contextWindow: 4096,
+    note: 'Phase 1 の基準点。iPhone 15 ではロードが落ちることがあり、日本語も使い物にならなかった',
+  },
+  {
+    key: 'qwen3-0.6b',
+    label: 'Qwen3 0.6B',
+    f16: { id: 'Qwen3-0.6B-q4f16_1-MLC', vramMB: 1403 },
+    f32: { id: 'Qwen3-0.6B-q4f32_1-MLC', vramMB: 1687 },
+    contextWindow: 4096,
+    note: '多言語のもう 1 点。0.6B なのに Llama 1B より大きい',
+  },
+  {
+    key: 'gemma-2-2b-jpn',
+    label: 'gemma-2 2B 日本語',
+    f16: { id: 'gemma-2-2b-jpn-it-q4f16_1-MLC', vramMB: 1895 },
+    f32: { id: 'gemma-2-2b-jpn-it-q4f32_1-MLC', vramMB: 2509 },
+    contextWindow: 4096,
+    note: '日本語特化。iPhone 15 に載るかは怪しい。-1k 版が無いのでコンテキストを削って縮める手も使えない',
+  },
+]
+
+export const DEFAULT_MODEL_KEY = 'gemma3-1b'
+
+export function findModel(key: string): ModelChoice {
+  return MODEL_CHOICES.find((m) => m.key === key) ?? MODEL_CHOICES[0]
 }
 
 /**
@@ -45,4 +94,26 @@ export const PHASE1_MODEL: ModelChoice = {
 export function selectVariant(choice: ModelChoice, hasF16: boolean): ModelVariant {
   if (hasF16) return choice.f16
   return choice.f32 ?? choice.f16
+}
+
+/** model_id から量子化のサフィックスを切り出す。`q4f16_1` など */
+export function quantizationOf(modelId: string): string {
+  return modelId.match(/-(q\d[a-z]\d+(?:_\d+)?)-MLC/)?.[1] ?? 'unknown'
+}
+
+/**
+ * 載らなそうかどうかの目安。
+ *
+ * **選択を止めるためには使わない。** 落ち方の観測が目的に含まれるので、警告を出した
+ * うえで選ばせる（docs/concept.md）。
+ *
+ * `deviceMemoryGB` は Chrome 系でしか取れない。iOS Safari では常に undefined になり、
+ * しかも iOS のタブのメモリ上限は WebGPU の limits からも読めないので、**この関数は
+ * iPhone では何も言えない。** 端末の実質上限を推定する手段が無いことを、UI 側でも
+ * 隠さずに出す。
+ */
+export function looksTooLarge(variant: ModelVariant, deviceMemoryGB: number | undefined): boolean {
+  if (deviceMemoryGB === undefined) return false
+  // 半分を超えたら警告。OS とブラウザ自身の取り分があるので全量は使えない
+  return variant.vramMB > deviceMemoryGB * 1024 * 0.5
 }
