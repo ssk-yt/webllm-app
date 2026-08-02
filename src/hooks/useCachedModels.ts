@@ -1,38 +1,35 @@
 import { useCallback, useEffect, useState } from 'react'
 import { isCached } from '#/lib/engine'
-import type { ModelChoice } from '#/lib/models'
-import { selectVariant } from '#/lib/models'
 
 /**
- * 一覧にキャッシュ済みバッジを出すための状態。
+ * 選択中のモデルがキャッシュ済みかどうか。
  *
- * key -> キャッシュ済みか。判定中は key が入っていない。
+ * 一覧の全件に `hasModelInCache` を投げると 150 回以上の Cache API 参照になるので、
+ * 選択中のものだけ見る。ロードが終わったら `refresh` で取り直す。
  */
-export type CacheStatus = Record<string, boolean>
-
-export function useCachedModels(choices: ModelChoice[], hasF16: boolean | null) {
-  const [status, setStatus] = useState<CacheStatus>({})
+export function useCachedModel(modelId: string | null) {
+  const [cached, setCached] = useState<boolean | null>(null)
 
   const refresh = useCallback(async () => {
-    if (hasF16 === null) return
-    const entries = await Promise.all(
-      choices.map(async (c) => [c.key, await isCached(selectVariant(c, hasF16).id)] as const),
-    )
-    setStatus(Object.fromEntries(entries))
-  }, [choices, hasF16])
+    if (modelId === null) return
+    setCached(await isCached(modelId))
+  }, [modelId])
 
   useEffect(() => {
     let alive = true
-    if (hasF16 === null) return
-    Promise.all(
-      choices.map(async (c) => [c.key, await isCached(selectVariant(c, hasF16).id)] as const),
-    ).then((entries) => {
-      if (alive) setStatus(Object.fromEntries(entries))
+    if (modelId === null) {
+      setCached(null)
+      return
+    }
+    // モデルを切り替えた直後に前のモデルの判定を出さない
+    setCached(null)
+    isCached(modelId).then((c) => {
+      if (alive) setCached(c)
     })
     return () => {
       alive = false
     }
-  }, [choices, hasF16])
+  }, [modelId])
 
-  return { status, refresh }
+  return { cached, refresh }
 }

@@ -16,6 +16,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # prebuilt の一覧は生成物。web-llm を上げたのに再生成し忘れると、
+      # 実在しない model_id を選ばせることになる
+      - run: npm run gen:models
+      - run: git diff --exit-code src/lib/prebuilt.generated.ts
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
