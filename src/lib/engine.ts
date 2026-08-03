@@ -1,4 +1,10 @@
-import type { ChatOptions, InitProgressReport, WebWorkerMLCEngine } from '@mlc-ai/web-llm'
+import type {
+  AppConfig,
+  ChatOptions,
+  InitProgressReport,
+  WebWorkerMLCEngine,
+} from '@mlc-ai/web-llm'
+import { CUSTOM_RECORDS } from './custom-models'
 
 /**
  * ワーカーの生成。
@@ -22,6 +28,20 @@ export function createMlcWorker(): Worker {
  */
 const loadWebLlm = () => import('@mlc-ai/web-llm')
 
+/**
+ * prebuilt に自前の追加分を足した設定。
+ *
+ * 追加分を読むだけでなく `hasModelInCache` にも同じものを渡す必要がある。渡さないと
+ * prebuilt に無い model_id のキャッシュ判定ができない。
+ */
+async function appConfigWithCustom(): Promise<AppConfig> {
+  const { prebuiltAppConfig } = await loadWebLlm()
+  return {
+    ...prebuiltAppConfig,
+    model_list: [...prebuiltAppConfig.model_list, ...CUSTOM_RECORDS],
+  }
+}
+
 export type EngineProgress = InitProgressReport
 
 export async function createEngine(
@@ -33,16 +53,30 @@ export async function createEngine(
   return CreateWebWorkerMLCEngine(
     createMlcWorker(),
     modelId,
-    { initProgressCallback: onProgress },
+    { appConfig: await appConfigWithCustom(), initProgressCallback: onProgress },
     chatOpts,
   )
+}
+
+/**
+ * 既存のエンジンで別のモデルに差し替える。
+ *
+ * `appConfig` はエンジンの生成時に渡した分しか効かないので、切り替えのたびに入れ直す。
+ */
+export async function reloadEngine(
+  engine: WebWorkerMLCEngine,
+  modelId: string,
+  chatOpts?: ChatOptions,
+): Promise<void> {
+  engine.setAppConfig(await appConfigWithCustom())
+  await engine.reload(modelId, chatOpts)
 }
 
 /** ロード前に呼んで初回かどうかを見分ける。2 回目が速いことの確認に要る */
 export async function isCached(modelId: string): Promise<boolean> {
   try {
     const { hasModelInCache } = await loadWebLlm()
-    return await hasModelInCache(modelId)
+    return await hasModelInCache(modelId, await appConfigWithCustom())
   } catch {
     // Cache API が使えない環境（プライベートウィンドウなど）では判定できないだけ
     return false

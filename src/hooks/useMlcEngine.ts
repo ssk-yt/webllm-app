@@ -1,6 +1,6 @@
 import type { WebWorkerMLCEngine } from '@mlc-ai/web-llm'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createEngine, isCached } from '#/lib/engine'
+import { createEngine, isCached, reloadEngine } from '#/lib/engine'
 import type { ModelChoice, ModelVariant } from '#/lib/models'
 import { selectVariant } from '#/lib/models'
 
@@ -66,7 +66,7 @@ export function useMlcEngine(): UseMlcEngine {
         // ワーカーを作り直さず reload で差し替える。前のモデルの GPU バッファは
         // WebLLM 側で解放されるので、二重に確保した状態を経由しない
         existing.setInitProgressCallback((r) => onProgress(r.progress, r.text))
-        await existing.reload(variant.id, choice.chatOpts)
+        await reloadEngine(existing, variant.id, choice.chatOpts)
       } else {
         const engine = await createEngine(
           variant.id,

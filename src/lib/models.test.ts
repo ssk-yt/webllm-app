@@ -153,3 +153,25 @@ test('deviceMemory の半分を超えたら大きすぎると見なす', () => {
   expect(looksTooLarge({ id: 'x', vramMB: 1895 }, 8)).toBe(false)
   expect(looksTooLarge({ id: 'x', vramMB: 1895 }, 2)).toBe(true)
 })
+
+test('prebuilt 外のモデルも同じ選択肢の並びに入る', () => {
+  const lfm = findModel('LFM2.5-1.2B-Instruct')
+  expect(lfm.key).toBe('LFM2.5-1.2B-Instruct')
+  expect(lfm.custom).toBe(true)
+  expect(lfm.record?.model_lib).toMatch(/\.wasm$/)
+  expect(lfm.record?.model_id).toBe(lfm.f16.id)
+})
+
+test('prebuilt 外のモデルも必要 VRAM の順に混ざる', () => {
+  const sizes = MODEL_CHOICES.map((m) => m.f16.vramMB)
+  expect(sizes).toEqual([...sizes].sort((a, b) => a - b))
+  // 628MB なので Gemma 3 1B (711MB) より前に来る
+  const lfmAt = MODEL_CHOICES.findIndex((m) => m.key === 'LFM2.5-1.2B-Instruct')
+  const gemmaAt = MODEL_CHOICES.findIndex((m) => m.key === 'gemma3-1b-it')
+  expect(lfmAt).toBeLessThan(gemmaAt)
+})
+
+test('prebuilt のモデルには record が付かない', () => {
+  expect(llama1b.record).toBeUndefined()
+  expect(llama1b.custom).toBeUndefined()
+})
