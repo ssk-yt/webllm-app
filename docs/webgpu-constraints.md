@@ -91,6 +91,8 @@ device lost は VRAM 枯渇のほか、OS の TDR（GPU が一定時間応答し
 
 キャッシュ先は Cache API が推奨（Chrome のストレージチームの推奨）。OPFS と IndexedDB はシリアライズが挟まり、特に IndexedDB は取り出し時のデシリアライズもあるため大きいモデルには不向き。WebLLM は `AppConfig.cacheBackend` で `cache` / `indexeddb` / `opfs` を選べる。既定の `cache` を使う。
 
+実際の使用量と上限は `navigator.storage.estimate()` で読める。永続化されているかどうかは `navigator.storage.persisted()` で読める（要求する `persist()` は Phase 5）。**キャッシュが消えていた理由を切り分けるのに要るので、画面に出す。**
+
 **iOS Safari は 7 日間ユーザーの操作がないとオリジンのデータを丸ごと evict する。** `navigator.storage.persist()` を要求するが尊重される保証はない。iPhone の測定結果はサーバーへの POST が正であり、ローカルは消えうる前提で扱う（[api.md](./api.md)）。
 
 ## 5. NPU には届かない
