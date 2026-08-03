@@ -1,4 +1,5 @@
 import type { ChatOptions } from '@mlc-ai/web-llm'
+import { CUSTOM_CHOICES, type CustomModelRecord } from './custom-models'
 import { PREBUILT, type PrebuiltEntry } from './prebuilt.generated'
 
 /**
@@ -38,6 +39,15 @@ export interface ModelChoice {
   chatOpts?: ChatOptions
   /** 画像も扱えるモデル。このアプリはテキストのみで使う */
   vlm?: boolean
+  /**
+   * prebuilt 外のモデル。`appConfig.model_list` に足して読む。
+   *
+   * 必要 VRAM は重みファイルの合計からの概算で、prebuilt の `vram_required_MB` とは
+   * 出所が違う。同じ数字として扱わない。
+   */
+  record?: CustomModelRecord
+  /** 第三者がコンパイルした wasm を読む。UI で明示する */
+  custom?: boolean
   note?: string
 }
 
@@ -153,7 +163,9 @@ export function buildModelChoices(entries: PrebuiltEntry[] = PREBUILT): ModelCho
   return choices.sort((a, b) => a.f16.vramMB - b.f16.vramMB || a.key.localeCompare(b.key))
 }
 
-export const MODEL_CHOICES: ModelChoice[] = buildModelChoices()
+export const MODEL_CHOICES: ModelChoice[] = [...buildModelChoices(), ...CUSTOM_CHOICES].sort(
+  (a, b) => a.f16.vramMB - b.f16.vramMB || a.key.localeCompare(b.key),
+)
 
 export function findModel(key: string): ModelChoice {
   return (

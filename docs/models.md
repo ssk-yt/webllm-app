@@ -154,6 +154,20 @@ const appConfig = {
 1. **HF の `mlc-ai/*-MLC` にあるが prebuilt 一覧に無いモデル。** 同じアーキテクチャの `model_lib` を流用できることが多い（公式にも NeuralHermes-Mistral が Mistral の lib を使い回す例がある）
 2. **自分で MLC LLM でコンパイルしたモデル。** `convert_weight` と `gen_config` とコンパイルを Python 側で回す
 
+### 実際に足したもの
+
+`naklitechie/LFM2.5-1.2B-Instruct-q4f16_1-MLC`（628MB、#28）。重みと wasm の両方が同じリポジトリにあり、config の version も `0.1.0` で mlc-ai のものと揃っている。
+
+選ぶときに確認した点:
+
+- **model_lib が実在するか。** 無い場合は同じアーキテクチャかつ**同じ形状**の lib しか流用できない。`llm-jp-3-3.7b`（2030MB）は prebuilt のどの Llama とも形状が合わず流用できなかった
+- **`conv_template` がオブジェクト形式か。** 名前の文字列だけだと web-llm 側で解決できない
+- **window 設定が検証を通るか。** `context 4096 / sliding -1 / sink -1` なら素で通る（#23）
+
+必要 VRAM は重みファイルの合計からの概算であり、prebuilt の `vram_required_MB` とは出所が違う。同じ数字として並べない。
+
+**第三者がコンパイルした wasm を実行することになる。** 公開して不特定多数に配る段階になったら `verifyIntegrity`（SRI 検証）を入れる。tailnet 内で自分の端末に対して観測目的で動かす限りは、そのまま読む。
+
 **できないこと**: HF の生の safetensors や GGUF をそのまま読むこと。WebLLM はモデル固有のカーネルを事前にコンパイルする方式なので、対応する lib が存在しない重みは動かない。LM Studio が任意の GGUF を読めるのは llama.cpp が実行時にグラフを解釈するからで、この違いは原理的なものである（[tech-stack.md](./tech-stack.md)）。
 
 ## model lib のバージョン紐付け

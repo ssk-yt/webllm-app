@@ -81,6 +81,13 @@ export function ModelLoaderPanel({
       </dl>
 
       {choice.note && <p>{choice.note}</p>}
+      {choice.custom && (
+        // 実行されるコードの出所が mlc-ai 公式ではないことを隠さない
+        <p>
+          prebuilt 外のモデル。第三者がコンパイルした wasm を読む。必要 VRAM は重みの合計からの
+          概算で、prebuilt の値とは出所が違う。
+        </p>
+      )}
       {fellBackToF32 && <p>shader-f16 が無いので q4f32 版を使う。</p>}
       {willLikelyFailOnF16 && (
         <p>f32 版が無い。shader-f16 が無いこの端末では落ちる見込み。それでも選択は止めない。</p>

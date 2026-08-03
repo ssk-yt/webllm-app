@@ -153,3 +153,9 @@ test('失敗はメッセージごと出す。握りつぶさない', () => {
   render(panel({ state }))
   expect(screen.getByText('device lost')).toBeDefined()
 })
+
+test('prebuilt 外のモデルは出所を隠さない', () => {
+  render(panel({ selectedKey: 'LFM2.5-1.2B-Instruct' }))
+  expect(screen.getByText(/第三者がコンパイルした wasm/)).toBeDefined()
+  expect(screen.getByText(/概算/)).toBeDefined()
+})
