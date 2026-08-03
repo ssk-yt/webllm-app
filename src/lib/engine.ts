@@ -72,6 +72,17 @@ export async function reloadEngine(
   await engine.reload(modelId, chatOpts)
 }
 
+/**
+ * キャッシュから消す。重みと設定と lib をまとめて消える。
+ *
+ * 初回ロードの挙動を測り直すために要る。一度キャッシュに入ると、いちばん落ちやすい
+ * 経路（初回ダウンロード）を二度と踏めなくなる（#19）。
+ */
+export async function deleteModel(modelId: string): Promise<void> {
+  const { deleteModelAllInfoInCache } = await loadWebLlm()
+  await deleteModelAllInfoInCache(modelId, await appConfigWithCustom())
+}
+
 /** ロード前に呼んで初回かどうかを見分ける。2 回目が速いことの確認に要る */
 export async function isCached(modelId: string): Promise<boolean> {
   try {

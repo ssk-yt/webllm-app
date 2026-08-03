@@ -28,6 +28,8 @@ const panel = (over: Partial<Parameters<typeof ModelLoaderPanel>[0]> = {}) => (
     deviceMemoryGB={undefined}
     onSelect={vi.fn()}
     onLoad={vi.fn()}
+    onDelete={vi.fn()}
+    deleting={false}
     {...over}
   />
 )
@@ -104,7 +106,7 @@ test('キャッシュの状態を出す。判定中と未ダウンロードを�
 test('WebGPU が使えないならロードさせない', () => {
   const status: WebGpuStatus = { available: false, reason: 'no-adapter' }
   render(panel({ gpu: status }))
-  expect(screen.queryByRole('button')).toBeNull()
+  expect(screen.queryAllByRole('button')).toHaveLength(0)
   expect(screen.queryByLabelText('モデル')).toBeNull()
 })
 
@@ -119,7 +121,7 @@ test('ロード中は進捗を出し、選択とボタンを無効にする', ()
   render(panel({ state }))
   expect(screen.getByText(/42%/)).toBeDefined()
   expect(screen.getByText(/初回ダウンロード中/)).toBeDefined()
-  expect(screen.getByRole('button').hasAttribute('disabled')).toBe(true)
+  expect(screen.getByRole('button', { name: 'ロードする' }).hasAttribute('disabled')).toBe(true)
   expect(screen.getByLabelText('モデル').hasAttribute('disabled')).toBe(true)
 })
 
@@ -131,8 +133,8 @@ test('ロード済みのモデルを選んでいるとボタンが押せない',
     durationMs: 3200,
   }
   render(panel({ state }))
-  expect(screen.getByRole('button').textContent).toBe('ロード済み')
-  expect(screen.getByRole('button').hasAttribute('disabled')).toBe(true)
+  const load = screen.getByRole('button', { name: 'ロード済み' })
+  expect(load.hasAttribute('disabled')).toBe(true)
   expect(screen.getByText(/3\.2 秒/)).toBeDefined()
 })
 
@@ -144,8 +146,7 @@ test('別のモデルを選ぶと切り替えボタンになる', () => {
     durationMs: 3200,
   }
   render(panel({ state, selectedKey: 'Qwen3-0.6B' }))
-  expect(screen.getByRole('button').textContent).toBe('切り替える')
-  expect(screen.getByRole('button').hasAttribute('disabled')).toBe(false)
+  expect(screen.getByRole('button', { name: '切り替える' }).hasAttribute('disabled')).toBe(false)
 })
 
 test('失敗はメッセージごと出す。握りつぶさない', () => {
@@ -158,4 +159,33 @@ test('prebuilt 外のモデルは出所を隠さない', () => {
   render(panel({ selectedKey: 'LFM2.5-1.2B-Instruct' }))
   expect(screen.getByText(/第三者がコンパイルした wasm/)).toBeDefined()
   expect(screen.getByText(/概算/)).toBeDefined()
+})
+
+test('キャッシュ済みなら削除できる', () => {
+  const onDelete = vi.fn()
+  render(panel({ cached: true, onDelete }))
+  const del = screen.getByRole('button', { name: 'キャッシュを削除' })
+  expect(del.hasAttribute('disabled')).toBe(false)
+  fireEvent.click(del)
+  expect(onDelete).toHaveBeenCalled()
+})
+
+test('未ダウンロードのモデルは削除できない', () => {
+  render(panel({ cached: false }))
+  expect(screen.getByRole('button', { name: 'キャッシュを削除' }).hasAttribute('disabled')).toBe(
+    true,
+  )
+})
+
+test('判定中も削除させない。消せるとも消せないとも言えない', () => {
+  render(panel({ cached: null }))
+  expect(screen.getByRole('button', { name: 'キャッシュを削除' }).hasAttribute('disabled')).toBe(
+    true,
+  )
+})
+
+test('削除中はロードもさせない', () => {
+  render(panel({ cached: true, deleting: true }))
+  expect(screen.getByRole('button', { name: '削除中…' }).hasAttribute('disabled')).toBe(true)
+  expect(screen.getByRole('button', { name: 'ロードする' }).hasAttribute('disabled')).toBe(true)
 })

@@ -11,6 +11,8 @@ interface Props {
   deviceMemoryGB: number | undefined
   onSelect: (key: string) => void
   onLoad: () => void
+  onDelete: () => void
+  deleting: boolean
 }
 
 export function ModelLoaderPanel({
@@ -21,6 +23,8 @@ export function ModelLoaderPanel({
   deviceMemoryGB,
   onSelect,
   onLoad,
+  onDelete,
+  deleting,
 }: Props) {
   if (gpu === null) return null
 
@@ -100,8 +104,18 @@ export function ModelLoaderPanel({
         <p>この端末では搭載メモリを読み取れないので、載るかどうかの事前判定はできない。</p>
       )}
 
-      <button type="button" onClick={onLoad} disabled={loading || variant.id === loadedId}>
+      <button
+        type="button"
+        onClick={onLoad}
+        disabled={loading || deleting || variant.id === loadedId}
+      >
         {variant.id === loadedId ? 'ロード済み' : loadedId ? '切り替える' : 'ロードする'}
+      </button>
+
+      {/* 初回ロードの経路を測り直すために要る。一度キャッシュに入ると
+          いちばん落ちやすい経路を二度と踏めなくなる（#19） */}
+      <button type="button" onClick={onDelete} disabled={loading || deleting || cached !== true}>
+        {deleting ? '削除中…' : 'キャッシュを削除'}
       </button>
 
       {loading && (
