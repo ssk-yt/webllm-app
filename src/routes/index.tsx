@@ -4,6 +4,7 @@ import { ChatPanel } from '#/components/Chat'
 import { ModelPicker } from '#/components/ModelPicker'
 import { StatusBar } from '#/components/StatusBar'
 import { Button } from '#/components/ui'
+import { useCachedInventory } from '#/hooks/useCachedInventory'
 import { useCachedModel } from '#/hooks/useCachedModels'
 import { useChat } from '#/hooks/useChat'
 import { useMlcEngine } from '#/hooks/useMlcEngine'
@@ -21,7 +22,7 @@ function Home() {
   const { state: chatState, busy, send } = useChat(engine)
   const [selectedKey, setSelectedKey] = useState(DEFAULT_MODEL_KEY)
   const [memoryGB, setMemoryGB] = useState<number | undefined>(undefined)
-  const [deleting, setDeleting] = useState(false)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
   const [statusOpen, setStatusOpen] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
 
@@ -31,6 +32,11 @@ function Home() {
     gpu?.available === true ? selectVariant(choice, gpu.capabilities.hasF16).id : null
   const { cached, refresh: refreshCache } = useCachedModel(selectedId)
   const { usage, supported: storageSupported, refresh: refreshStorage } = useStorageUsage()
+  const {
+    models: cachedModels,
+    checked: inventoryChecked,
+    refresh: refreshInventory,
+  } = useCachedInventory()
 
   const ready = engineState.phase === 'ready'
   const loaded = ready ? engineState.variant : null
@@ -45,21 +51,25 @@ function Home() {
     if (engineState.phase === 'ready') {
       refreshCache()
       refreshStorage()
+      refreshInventory()
       setPickerOpen(false)
     }
-  }, [engineState.phase, refreshCache, refreshStorage])
+  }, [engineState.phase, refreshCache, refreshStorage, refreshInventory])
 
-  const onDelete = useCallback(async () => {
-    if (selectedId === null) return
-    setDeleting(true)
-    try {
-      await deleteModel(selectedId)
-    } finally {
-      setDeleting(false)
-      await refreshCache()
-      await refreshStorage()
-    }
-  }, [selectedId, refreshCache, refreshStorage])
+  const onDelete = useCallback(
+    async (modelId: string) => {
+      setDeletingId(modelId)
+      try {
+        await deleteModel(modelId)
+      } finally {
+        setDeletingId(null)
+        await refreshCache()
+        await refreshStorage()
+        await refreshInventory()
+      }
+    },
+    [refreshCache, refreshStorage, refreshInventory],
+  )
 
   const showPicker = !ready || pickerOpen
 
@@ -70,8 +80,12 @@ function Home() {
         loaded={loaded}
         usage={usage}
         storageSupported={storageSupported}
+        cachedModels={cachedModels}
+        inventoryChecked={inventoryChecked}
+        deletingId={deletingId}
         expanded={statusOpen}
         onToggle={() => setStatusOpen((v) => !v)}
+        onDelete={onDelete}
       />
 
       {showPicker && (
@@ -81,12 +95,10 @@ function Home() {
           selectedKey={selectedKey}
           cached={cached}
           deviceMemoryGB={memoryGB}
-          deleting={deleting}
           onSelect={setSelectedKey}
           onLoad={() => {
             if (gpu?.available) load(choice, gpu.capabilities.hasF16)
           }}
-          onDelete={onDelete}
         />
       )}
 

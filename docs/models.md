@@ -131,6 +131,22 @@ interface ModelChoice {
 
 **初回ロードの経路を測り直せることが要る。** 一度キャッシュに入ると、いちばん落ちやすい経路（初回ダウンロード）を二度と踏めなくなる（#19）。削除の手段が無いと、サイズの上限を探る実験そのものが成立しない。
 
+### 何が容量を食っているかは Cache API から直接読む
+
+web-llm は Cache API を 3 つのスコープに分けて使う。
+
+| スコープ | 中身 |
+|---|---|
+| `webllm/model` | 重み。**容量のほぼ全部がここ** |
+| `webllm/config` | 設定（KB） |
+| `webllm/wasm` | コンパイル済みカーネル（5MB 前後） |
+
+`caches.open('webllm/model')` の `keys()` を読めば、**キャッシュ済みのものだけを 1 回で列挙できる。** 159 件に `hasModelInCache` を総当たりする必要が無い。URL は `<repo>/resolve/main/params_shard_N.bin` の形なので、`/resolve/` の手前のセグメントが model_id になる。prebuilt 外のモデルも同じ規則で拾える。
+
+容量は各エントリの `content-length` から取る。本体を読むと GB 単位の読み出しが走るので触らない。**1 つでも読めなければ合計を名乗らない**（過少な数字を出すほうが害がある）。
+
+### API
+
 WebLLM が提供する API を使う。
 
 - `hasModelInCache(modelId, appConfig?)` — 一覧にキャッシュ済みバッジを出すのに使う
