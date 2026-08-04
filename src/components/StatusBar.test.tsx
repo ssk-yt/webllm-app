@@ -30,8 +30,13 @@ const bar = (over: Partial<Parameters<typeof StatusBar>[0]> = {}) => (
     loaded={null}
     usage={usage}
     storageSupported
+    cachedModels={[]}
+    inventoryChecked
+    deletingId={null}
+    deleteProblem={null}
     expanded={false}
     onToggle={vi.fn()}
+    onDelete={vi.fn()}
     {...over}
   />
 )
@@ -87,4 +92,100 @@ test('ストレージが読めない環境では 0 バイトと表示しない',
 test('永続化されていなければ消えうることを伝える', () => {
   render(bar({ usage: { ...usage, persisted: false }, expanded: true }))
   expect(screen.getByText(/7\s*日間/)).toBeDefined()
+})
+
+test('キャッシュ済みモデルを容量つきで並べる', () => {
+  render(
+    bar({
+      expanded: true,
+      cachedModels: [
+        {
+          modelId: 'Llama-3.2-1B-Instruct-q4f16_1-MLC',
+          bytes: 921_600_000,
+          entries: 23,
+          indexOnly: false,
+        },
+        { modelId: 'gemma3-1b-it-q4f16_1-MLC', bytes: 745_500_000, entries: 18, indexOnly: false },
+      ],
+    }),
+  )
+  expect(screen.getByText('Llama-3.2-1B-Instruct-q4f16_1-MLC')).toBeDefined()
+  expect(screen.getByText('879 MB')).toBeDefined()
+  expect(screen.getAllByRole('button', { name: '削除' })).toHaveLength(2)
+})
+
+test('容量が読めないモデルは 0 と表示しない', () => {
+  render(
+    bar({
+      expanded: true,
+      cachedModels: [{ modelId: 'x-q4f16_1-MLC', bytes: null, entries: 12, indexOnly: false }],
+    }),
+  )
+  expect(screen.getByText(/容量は読めない・12 ファイル/)).toBeDefined()
+  expect(screen.queryByText('0 B')).toBeNull()
+})
+
+test('削除を押すと model_id を渡す', () => {
+  const onDelete = vi.fn()
+  render(
+    bar({
+      expanded: true,
+      onDelete,
+      cachedModels: [
+        { modelId: 'gemma3-1b-it-q4f16_1-MLC', bytes: 100, entries: 1, indexOnly: false },
+      ],
+    }),
+  )
+  fireEvent.click(screen.getByRole('button', { name: '削除' }))
+  expect(onDelete).toHaveBeenCalledWith('gemma3-1b-it-q4f16_1-MLC')
+})
+
+test('削除中は他の削除も止める', () => {
+  render(
+    bar({
+      expanded: true,
+      deletingId: 'a-q4f16_1-MLC',
+      cachedModels: [
+        { modelId: 'a-q4f16_1-MLC', bytes: 100, entries: 1, indexOnly: false },
+        { modelId: 'b-q4f16_1-MLC', bytes: 100, entries: 1, indexOnly: false },
+      ],
+    }),
+  )
+  expect(screen.getByRole('button', { name: '削除中…' }).hasAttribute('disabled')).toBe(true)
+  expect(screen.getByRole('button', { name: '削除' }).hasAttribute('disabled')).toBe(true)
+})
+
+test('列挙できない環境では「無い」と言わない', () => {
+  render(bar({ expanded: true, cachedModels: null }))
+  expect(screen.getByText('このブラウザでは調べられない。')).toBeDefined()
+})
+
+test('本当に空のときは空と言う', () => {
+  render(bar({ expanded: true, cachedModels: [] }))
+  expect(screen.getByText('まだ何も保存されていない。')).toBeDefined()
+})
+
+test('索引だけ残っているものはダウンロード済みと同列に見せない', () => {
+  render(
+    bar({
+      expanded: true,
+      cachedModels: [
+        { modelId: 'Llama-3.1-70B-Instruct-q3f16_1-MLC', bytes: 1200, entries: 1, indexOnly: true },
+      ],
+    }),
+  )
+  expect(screen.getByText(/索引だけが残っている。重みは入っていない/)).toBeDefined()
+  // 消せることは変わらない。掃除できないと溜まる一方になる
+  expect(screen.getByRole('button', { name: '削除' }).hasAttribute('disabled')).toBe(false)
+})
+
+test('削除に失敗したら黙らない', () => {
+  render(
+    bar({
+      expanded: true,
+      deleteProblem: '消せるものが見つからなかった',
+      cachedModels: [{ modelId: 'a-q4f16_1-MLC', bytes: 100, entries: 1, indexOnly: false }],
+    }),
+  )
+  expect(screen.getByText(/削除できなかった: 消せるものが見つからなかった/)).toBeDefined()
 })

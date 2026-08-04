@@ -17,10 +17,8 @@ interface Props {
   /** 選択中のモデルがキャッシュ済みか。判定中は null */
   cached: boolean | null
   deviceMemoryGB: number | undefined
-  deleting: boolean
   onSelect: (key: string) => void
   onLoad: () => void
-  onDelete: () => void
 }
 
 export function ModelPicker({
@@ -29,10 +27,8 @@ export function ModelPicker({
   selectedKey,
   cached,
   deviceMemoryGB,
-  deleting,
   onSelect,
   onLoad,
-  onDelete,
 }: Props) {
   const [query, setQuery] = useState('')
 
@@ -66,7 +62,7 @@ export function ModelPicker({
         selectedKey={choice.key}
         loadedId={loadedId}
         deviceMemoryGB={deviceMemoryGB}
-        disabled={loading || deleting}
+        disabled={loading}
         onSelect={onSelect}
       />
 
@@ -78,30 +74,17 @@ export function ModelPicker({
         deviceMemoryGB={deviceMemoryGB}
       />
 
-      <div className="flex gap-2">
-        <Button
-          variant="primary"
-          className="flex-1"
-          onClick={onLoad}
-          disabled={loading || deleting || variant.id === loadedId}
-        >
-          {loading
-            ? '読み込み中…'
-            : variant.id === loadedId
-              ? '読み込み済み'
-              : loadedId
-                ? '切り替える'
-                : '読み込む'}
-        </Button>
-        {/* 低頻度の操作。主操作と competing させない（docs/DESIGN.md） */}
-        <Button
-          variant="quiet"
-          onClick={onDelete}
-          disabled={loading || deleting || cached !== true}
-        >
-          {deleting ? '削除中…' : 'キャッシュを削除'}
-        </Button>
-      </div>
+      {/* 削除は状態バーのストレージ欄に集約した。容量を気にしているときに
+          行く場所と、消せる場所を一致させる（#36） */}
+      <Button variant="primary" onClick={onLoad} disabled={loading || variant.id === loadedId}>
+        {loading
+          ? '読み込み中…'
+          : variant.id === loadedId
+            ? '読み込み済み'
+            : loadedId
+              ? '切り替える'
+              : '読み込む'}
+      </Button>
 
       {state.phase === 'loading' && <Progress state={state} />}
       {state.phase === 'ready' && (

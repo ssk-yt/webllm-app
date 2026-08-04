@@ -1,7 +1,8 @@
+import type { CachedModel } from '#/lib/cache-inventory'
 import { formatBytes, type StorageUsage, usagePercent } from '#/lib/environment'
 import type { ModelVariant } from '#/lib/models'
 import { UNAVAILABLE_MESSAGE, type WebGpuStatus } from '#/lib/webgpu'
-import { Bar, Num, Qual, Row } from './ui'
+import { Bar, Button, Num, Qual, Row } from './ui'
 
 /**
  * 画面上端に常駐する 1 行。
@@ -14,11 +15,31 @@ interface Props {
   loaded: ModelVariant | null
   usage: StorageUsage | null
   storageSupported: boolean | null
+  /** キャッシュ済みのモデル。null は列挙できなかったことを表す */
+  cachedModels: CachedModel[] | null
+  inventoryChecked: boolean
+  /** 削除中の model_id */
+  deletingId: string | null
+  /** 削除が失敗したときの理由 */
+  deleteProblem: string | null
   expanded: boolean
   onToggle: () => void
+  onDelete: (modelId: string) => void
 }
 
-export function StatusBar({ gpu, loaded, usage, storageSupported, expanded, onToggle }: Props) {
+export function StatusBar({
+  gpu,
+  loaded,
+  usage,
+  storageSupported,
+  cachedModels,
+  inventoryChecked,
+  deletingId,
+  deleteProblem,
+  expanded,
+  onToggle,
+  onDelete,
+}: Props) {
   const percent = usage ? usagePercent(usage) : null
 
   return (
@@ -52,6 +73,14 @@ export function StatusBar({ gpu, loaded, usage, storageSupported, expanded, onTo
           <GpuDetail gpu={gpu} />
           <div className="h-5" />
           <StorageDetail usage={usage} supported={storageSupported} percent={percent} />
+          <div className="h-5" />
+          <CachedModels
+            models={cachedModels}
+            checked={inventoryChecked}
+            deletingId={deletingId}
+            deleteProblem={deleteProblem}
+            onDelete={onDelete}
+          />
         </div>
       )}
     </div>
@@ -147,6 +176,89 @@ function StorageDetail({
           日間このサイトを開かないだけでもオリジンのデータを丸ごと消す。
         </p>
       )}
+    </div>
+  )
+}
+
+/**
+ * キャッシュ済みモデルの一覧。容量を空けたいときはここから消す。
+ *
+ * 選択中の 1 件だけを見るのではなく、**入っているものだけを列挙する**。
+ * 159 件への総当たりをしないで済む（#36）。
+ */
+function CachedModels({
+  models,
+  checked,
+  deletingId,
+  deleteProblem,
+  onDelete,
+}: {
+  models: CachedModel[] | null
+  checked: boolean
+  deletingId: string | null
+  deleteProblem: string | null
+  onDelete: (modelId: string) => void
+}) {
+  if (!checked) return null
+
+  if (models === null) {
+    return (
+      <div>
+        <Label>ダウンロード済み</Label>
+        {/* 「無い」のと「調べられない」のは違う */}
+        <p className="text-ink-2 text-xs">このブラウザでは調べられない。</p>
+      </div>
+    )
+  }
+
+  if (models.length === 0) {
+    return (
+      <div>
+        <Label>ダウンロード済み</Label>
+        <p className="text-ink-2 text-xs">まだ何も保存されていない。</p>
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <Label>ダウンロード済み</Label>
+      <ul>
+        {models.map((m) => (
+          <li key={m.modelId} className="flex items-center justify-between gap-3 py-1">
+            <span className="min-w-0">
+              <span className="block truncate text-xs">{m.modelId}</span>
+              <span className="block text-[11px] text-ink-3">
+                {/* 索引だけ残っている＝読み込みを試して途中で終わった跡。
+                    「ダウンロード済み」と同列に見せない */}
+                {m.indexOnly ? (
+                  <Qual>索引だけが残っている。重みは入っていない</Qual>
+                ) : m.bytes === null ? (
+                  <Qual>容量は読めない・{m.entries} ファイル</Qual>
+                ) : (
+                  <Num>{formatBytes(m.bytes)}</Num>
+                )}
+              </span>
+            </span>
+            <Button
+              variant="quiet"
+              className="shrink-0"
+              disabled={deletingId !== null}
+              onClick={() => onDelete(m.modelId)}
+            >
+              {deletingId === m.modelId ? '削除中…' : '削除'}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {deleteProblem !== null && (
+        <p className="mt-2 break-all font-mono text-[11px] text-ink leading-relaxed">
+          削除できなかった: {deleteProblem}
+        </p>
+      )}
+      <p className="mt-2 text-[11px] text-ink-3 leading-relaxed">
+        削除すると次に読み込むときは初回ダウンロードからやり直しになる。
+      </p>
     </div>
   )
 }

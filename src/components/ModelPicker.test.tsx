@@ -26,10 +26,8 @@ const picker = (over: Partial<Parameters<typeof ModelPicker>[0]> = {}) => (
     selectedKey="gemma3-1b-it"
     cached={false}
     deviceMemoryGB={undefined}
-    deleting={false}
     onSelect={vi.fn()}
     onLoad={vi.fn()}
-    onDelete={vi.fn()}
     {...over}
   />
 )
@@ -153,18 +151,7 @@ test('失敗は謝らずメッセージごと出す', () => {
   expect(screen.getByText('読み込めなかった')).toBeDefined()
 })
 
-test('キャッシュ済みのときだけ削除できる', () => {
-  const onDelete = vi.fn()
-  const { unmount } = render(picker({ cached: true, onDelete }))
-  const del = screen.getByRole('button', { name: 'キャッシュを削除' })
-  expect(del.hasAttribute('disabled')).toBe(false)
-  fireEvent.click(del)
-  expect(onDelete).toHaveBeenCalled()
-  unmount()
-
-  // 判定中は消せるとも消せないとも言えない
-  render(picker({ cached: null }))
-  expect(screen.getByRole('button', { name: 'キャッシュを削除' }).hasAttribute('disabled')).toBe(
-    true,
-  )
+test('削除ボタンは持たない。削除はストレージ欄に集約した', () => {
+  render(picker({ cached: true }))
+  expect(screen.queryByRole('button', { name: /削除/ })).toBeNull()
 })

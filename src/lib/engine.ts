@@ -4,6 +4,7 @@ import type {
   InitProgressReport,
   WebWorkerMLCEngine,
 } from '@mlc-ai/web-llm'
+import { type DeleteResult, deleteCachedModel } from './cache-inventory'
 import { CUSTOM_RECORDS } from './custom-models'
 
 /**
@@ -73,14 +74,24 @@ export async function reloadEngine(
 }
 
 /**
- * キャッシュから消す。重みと設定と lib をまとめて消える。
+ * キャッシュから消す。
  *
  * 初回ロードの挙動を測り直すために要る。一度キャッシュに入ると、いちばん落ちやすい
  * 経路（初回ダウンロード）を二度と踏めなくなる（#19）。
+ *
+ * **web-llm の API を呼んだあと、Cache API から直接掃除する。** 前者は索引
+ * （`tensor-cache.json`）に載っているシャードしか消さず索引自体を残すうえ、索引が
+ * キャッシュに無いとネットワークに取りに行って失敗しうる。後者が実際の消し手であり、
+ * 前者は config / wasm スコープの取りこぼしを拾うための best effort である（#36）。
  */
-export async function deleteModel(modelId: string): Promise<void> {
-  const { deleteModelAllInfoInCache } = await loadWebLlm()
-  await deleteModelAllInfoInCache(modelId, await appConfigWithCustom())
+export async function deleteModel(modelId: string): Promise<DeleteResult> {
+  try {
+    const { deleteModelAllInfoInCache } = await loadWebLlm()
+    await deleteModelAllInfoInCache(modelId, await appConfigWithCustom())
+  } catch {
+    // 失敗しても続ける。実際に消すのは次の行
+  }
+  return deleteCachedModel(modelId)
 }
 
 /** ロード前に呼んで初回かどうかを見分ける。2 回目が速いことの確認に要る */
