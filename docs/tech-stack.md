@@ -66,7 +66,7 @@ TanStack Router は Vite の上に載るルーティング層で、Vite の代�
 
 **Biome は Tailwind v4 の `@theme` を解釈できない**（パースエラーになる）ので、`src/styles.css` は Biome の対象外にしてある。`reduced-motion` の一括停止で `!important` が要る点も、Biome の `noImportantStyles` と衝突する。CSS の量が増えたら stylelint を検討する。
 
-`public/` 以下（デザインモックの HTML）も Biome の対象外である。実装ではなく検討の記録なので、lint の対象にしない。
+`docs/mocks/`（デザイン検討の HTML）も Biome の対象外である。実装ではなく検討の記録なので、lint の対象にしない。
 
 ## Biome を選んだ理由
 
