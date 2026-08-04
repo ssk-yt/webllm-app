@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>webllm-app ビジュアル方向性 3案 v2</title>
+<style>
+:root{
+  --bg:#191919;
+  --surface:#202020;
+  --raised:#252525;
+  --ink:rgba(255,255,255,.82);
+  --ink2:rgba(255,255,255,.45);
+  --ink3:rgba(255,255,255,.26);
+  --line:rgba(255,255,255,.075);
+  --hover:rgba(255,255,255,.055);
+  --accent:#5b9bd5;
+  --r:5px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:ui-sans-serif,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  font-size:15px;line-height:1.75;-webkit-text-size-adjust:100%;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:72px 28px 120px}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+
+/* ---------- intro ---------- */
+h1{font-size:27px;font-weight:600;letter-spacing:-.015em;margin:0 0 16px}
+.sub{color:var(--ink2);font-size:14px;line-height:1.95;max-width:64ch;margin:0}
+.rules{margin:36px 0 0;padding:0;list-style:none;color:var(--ink2);font-size:13px;line-height:2.1;max-width:64ch}
+.rules li{padding-left:16px;position:relative}
+.rules li::before{content:"";position:absolute;left:0;top:14px;width:4px;height:4px;
+  border-radius:50%;background:var(--ink3)}
+.rules b{color:var(--ink);font-weight:500}
+
+/* ---------- shared palette ---------- */
+.palette{margin:80px 0 0}
+.eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink3);margin:0 0 20px}
+.sws{display:flex;flex-wrap:wrap;gap:28px}
+.sw{font-size:12px;line-height:1.7}
+.sw i{display:block;width:96px;height:56px;border-radius:var(--r);margin-bottom:9px;
+  border:1px solid var(--line)}
+.sw b{display:block;font-weight:500;color:var(--ink)}
+.sw span{display:block;color:var(--ink3);font-size:11px}
+
+/* ---------- direction ---------- */
+.dir{margin:104px 0 0;padding-top:0}
+.dir-head{margin-bottom:14px}
+.dir-head .idx{font-size:11px;letter-spacing:.13em;color:var(--ink3);display:block;margin-bottom:10px}
+.dir-head h2{font-size:22px;font-weight:600;margin:0;letter-spacing:-.01em}
+.lead{color:var(--ink2);font-size:14px;line-height:2;max-width:62ch;margin:0 0 44px}
+.lead b{color:var(--ink);font-weight:500}
+
+.rail{display:flex;flex-wrap:wrap;gap:44px;align-items:flex-start}
+.cap{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin:0 0 14px}
+
+/* phone */
+.phone{width:268px;flex:0 0 auto}
+.screen{background:var(--bg);border:1px solid var(--line);border-radius:14px;
+  height:496px;display:flex;flex-direction:column;overflow:hidden;font-size:12.5px;line-height:1.7}
+.sbar{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;color:var(--ink3);font-size:10.5px}
+
+/* states strip */
+.states{display:flex;flex-wrap:wrap;gap:20px;margin-top:44px}
+.state{flex:1 1 240px;min-width:240px;background:var(--surface);border-radius:8px;padding:20px;
+  font-size:12.5px;line-height:1.85}
+.state h5{margin:0 0 12px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:500}
+
+/* controls (共通。全案で同じ形。差は構造だけ) */
+.btn{background:var(--raised);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);
+  padding:8px 14px;font-size:12.5px;font-family:inherit;cursor:pointer;
+  transition:background .12s ease}
+.btn:hover{background:#2c2c2c}
+.btn:active{background:#212121}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn-pri{background:var(--accent);border-color:var(--accent);color:#0f1519;font-weight:500}
+.btn-pri:hover{background:#6ea9dc}
+.btn-q{background:transparent;border-color:transparent;color:var(--ink2);padding:6px 10px}
+.btn-q:hover{background:var(--hover);color:var(--ink)}
+
+.row{display:flex;justify-content:space-between;gap:14px;padding:6px 0}
+.row .k{color:var(--ink2)}
+.qual{color:var(--ink3);font-size:11px}     /* 確度は色を使わず、語と薄さで示す */
+.bar{height:2px;background:rgba(255,255,255,.09);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+
+/* compare */
+.compare{margin-top:112px}
+.compare h2{font-size:20px;font-weight:600;margin:0 0 24px}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:13px}
+th,td{text-align:left;padding:16px 20px 16px 0;vertical-align:top;line-height:1.85;
+  border-bottom:1px solid var(--line)}
+th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:500;padding-bottom:12px}
+td:first-child{color:var(--ink);white-space:nowrap;padding-right:32px}
+td{color:var(--ink2)}
+.after{color:var(--ink2);font-size:13px;line-height:2;margin-top:32px;max-width:70ch}
+.after b{color:var(--ink);font-weight:500}
+
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:640px){.wrap{padding:40px 20px 80px}.rail{gap:32px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>ビジュアル方向性 3案 <span style="color:var(--ink3);font-weight:400">v2</span></h1>
+<p class="sub">
+  v1 への指摘（色が多い・余白が足りない）を受けて、<b style="color:var(--ink)">共通パレットを 1 つに統一し、3 案は構造だけで差をつけた</b>。
+  アクセントは青 1 色のみ。確度（実測 / 概算 / 未取得 / 測定不能）は v1 では 4 色に割っていたが、
+  色をやめて<b style="color:var(--ink)">言葉と不透明度</b>で示す。
+</p>
+<ul class="rules">
+  <li>文字は純白にせず<b>不透明度を落とす</b>。hover は<b>ごく薄い背景の変化</b>だけ</li>
+  <li>罫線は極力引かず<b>余白で区切る</b>。角丸は 5px、影は使わない</li>
+  <li>不変条件 · <b>載らないモデルも選ばせる</b>（無効化しない）</li>
+  <li>不変条件 · <b>判定できないことは判定できないと出す</b></li>
+  <li>不変条件 · エラーは謝らず生の文字列を出す</li>
+  <li>フォントは外部読み込み不可のため OS 近似。実装は Inter 系ではなく <b>Zen Kaku Gothic New + IBM Plex Mono</b> を想定</li>
+</ul>
+
+<section class="palette">
+  <p class="eyebrow">共通パレット — 全案でこれだけ</p>
+  <div class="sws">
+    <div class="sw"><i style="background:#191919"></i><b>canvas</b><span>#191919</span></div>
+    <div class="sw"><i style="background:#202020"></i><b>surface</b><span>#202020</span></div>
+    <div class="sw"><i style="background:#252525"></i><b>raised</b><span>#252525</span></div>
+    <div class="sw"><i style="background:rgba(255,255,255,.82)"></i><b>ink</b><span>white 82%</span></div>
+    <div class="sw"><i style="background:rgba(255,255,255,.45)"></i><b>ink-2</b><span>white 45%</span></div>
+    <div class="sw"><i style="background:rgba(255,255,255,.26)"></i><b>ink-3</b><span>white 26%</span></div>
+    <div class="sw"><i style="background:#5b9bd5"></i><b>accent</b><span>#5b9bd5 · 主操作のみ</span></div>
+  </div>
+</section>
+
+<!-- ================= 案A ================= -->
+<section class="dir">
+  <div class="dir-head"><span class="idx">案 A</span><h2>収納</h2></div>
+  <p class="lead">
+    既定では会話しか見えない。計測値は畳まれていて、見たいときだけ開く。
+    <b>いちばん静かで、いちばん普通のチャットアプリに見える。</b>
+    測定はこのアプリの目的だが、目的を常に画面に出しておく必要はない、という立場。
+  </p>
+
+  <div class="rail">
+    <div class="phone">
+      <p class="cap">会話</p>
+      <div class="screen">
+        <div class="sbar"><span>gemma3-1b-it</span><span>·</span></div>
+        <div style="flex:1;padding:20px 18px;display:flex;flex-direction:column;gap:22px;overflow:hidden">
+          <div style="align-self:flex-end;max-width:84%;background:var(--surface);border-radius:12px;padding:11px 14px">日本語で半導体について説明して</div>
+          <div style="line-height:1.95">半導体は、導体と絶縁体の中間の電気伝導性を持つ材料です。<span style="color:var(--ink3)">シリコンが代表的で、不純物を加えることで…</span></div>
+        </div>
+        <div style="padding:0 18px 8px"><button class="btn btn-q" style="font-size:11px">計測値を表示</button></div>
+        <div style="padding:12px 18px 18px;display:flex;gap:10px">
+          <div style="flex:1;background:var(--surface);border-radius:8px;padding:10px 13px;color:var(--ink3)">メッセージ</div>
+          <button class="btn btn-pri">送信</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone">
+      <p class="cap">計測値を開いた状態</p>
+      <div class="screen">
+        <div class="sbar"><span>gemma3-1b-it</span><span>·</span></div>
+        <div style="flex:1;padding:20px 18px;overflow:hidden">
+          <div style="color:var(--ink3);font-size:11px;letter-spacing:.1em;margin-bottom:14px">この応答</div>
+          <div class="row"><span class="k">prefill</span><span class="mono">43.6 tok/s</span></div>
+          <div class="row"><span class="k">decode</span><span class="mono">30.0 tok/s</span></div>
+          <div class="row"><span class="k">最初のトークンまで</span><span class="mono">321 ms</span></div>
+          <div style="height:28px"></div>
+          <div style="color:var(--ink3);font-size:11px;letter-spacing:.1em;margin-bottom:14px">この端末</div>
+          <div class="row"><span class="k">shader-f16</span><span>あり</span></div>
+          <div class="row"><span class="k">maxBufferSize</span><span class="mono">4096 MB</span></div>
+          <div class="row"><span class="k">搭載メモリ</span><span class="qual">読み取れない</span></div>
+          <div class="row"><span class="k">タブの上限</span><span class="qual">どの API にも無い</span></div>
+        </div>
+        <div style="padding:0 18px 18px"><button class="btn btn-q" style="font-size:11px">閉じる</button></div>
+      </div>
+    </div>
+
+    <div class="phone">
+      <p class="cap">モデル選択</p>
+      <div class="screen">
+        <div class="sbar"><span>モデル</span><span>159</span></div>
+        <div style="padding:0 18px 14px"><div style="background:var(--surface);border-radius:8px;padding:9px 12px;color:var(--ink3);font-size:12px">検索</div></div>
+        <div style="flex:1;overflow:hidden;padding:0 8px">
+          <div style="padding:13px 10px;border-radius:6px"><div>SmolLM2 360M</div><div style="color:var(--ink3);font-size:11px" class="num">376 MB</div></div>
+          <div style="padding:13px 10px;border-radius:6px"><div>LFM2.5 1.2B</div><div style="color:var(--ink3);font-size:11px" class="num">628 MB <span class="qual">· 概算</span></div></div>
+          <div style="padding:13px 10px;border-radius:6px;background:var(--hover)"><div>Gemma 3 1B</div><div style="color:var(--ink3);font-size:11px" class="num">711 MB · キャッシュ済み</div></div>
+          <div style="padding:13px 10px;border-radius:6px"><div>Llama 3.2 1B</div><div style="color:var(--ink3);font-size:11px" class="num">879 MB <span class="qual">· 落ちたことがある</span></div></div>
+          <div style="padding:13px 10px;border-radius:6px"><div style="color:var(--ink2)">Llama 3.1 70B</div><div style="color:var(--ink3);font-size:11px" class="num">31153 MB <span class="qual">· 載るか不明</span></div></div>
+        </div>
+        <div style="padding:14px 18px 18px"><button class="btn btn-pri" style="width:100%">読み込む</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 案B ================= -->
+<section class="dir">
+  <div class="dir-head"><span class="idx">案 B</span><h2>状態の一行</h2></div>
+  <p class="lead">
+    画面の上端に、細い一行だけが常に出ている。いま何が載っていて、残りどれだけ空いているか。
+    <b>それ以上は書かない。</b>詳しく知りたければその行を押すと開く。
+    測定を隠しもしないし、居座らせもしない、という中間。
+  </p>
+
+  <div class="rail">
+    <div class="phone">
+      <p class="cap">会話</p>
+      <div class="screen">
+        <div style="padding:11px 18px;background:var(--surface);display:flex;justify-content:space-between;color:var(--ink2);font-size:11px" class="num">
+          <span>Gemma 3 1B · 711 MB</span><span>3.2 / 60.0 GB</span>
+        </div>
+        <div style="flex:1;padding:22px 18px;display:flex;flex-direction:column;gap:22px;overflow:hidden">
+          <div style="align-self:flex-end;max-width:84%;background:var(--surface);border-radius:12px;padding:11px 14px">日本語で半導体について説明して</div>
+          <div style="line-height:1.95">半導体は、導体と絶縁体の中間の電気伝導性を持つ材料です。<span style="color:var(--ink3)">シリコンが代表的で、不純物を加えることで…</span></div>
+          <div style="color:var(--ink3);font-size:11px" class="num">43.6 / 30.0 tok/s · 321 ms</div>
+        </div>
+        <div style="padding:12px 18px 18px;display:flex;gap:10px">
+          <div style="flex:1;background:var(--surface);border-radius:8px;padding:10px 13px;color:var(--ink3)">メッセージ</div>
+          <button class="btn btn-pri">送信</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone">
+      <p class="cap">一行を押して開いた状態</p>
+      <div class="screen">
+        <div style="padding:11px 18px;background:var(--surface);display:flex;justify-content:space-between;color:var(--ink2);font-size:11px" class="num">
+          <span>Gemma 3 1B · 711 MB</span><span>閉じる</span>
+        </div>
+        <div style="padding:20px 18px;background:var(--surface)">
+          <div class="row"><span class="k">shader-f16</span><span>あり</span></div>
+          <div class="row"><span class="k">maxBufferSize</span><span class="mono">4096 MB</span></div>
+          <div class="row"><span class="k">vendor</span><span>apple</span></div>
+          <div class="row"><span class="k">搭載メモリ</span><span class="qual">読み取れない</span></div>
+          <div class="row"><span class="k">タブの上限</span><span class="qual">どの API にも無い</span></div>
+          <div style="height:16px"></div>
+          <div class="row"><span class="k">ストレージ</span><span class="mono">3.2 / 60.0 GB</span></div>
+          <div class="bar" style="margin-top:8px"><i style="width:5%"></i></div>
+          <div style="color:var(--ink3);font-size:11px;margin-top:10px;line-height:1.8">永続化されていない。7 日開かないと消える。</div>
+        </div>
+        <div style="flex:1;padding:22px 18px;color:var(--ink3);overflow:hidden">半導体は、導体と絶縁体の…</div>
+      </div>
+    </div>
+
+    <div class="phone">
+      <p class="cap">モデル選択</p>
+      <div class="screen">
+        <div style="padding:11px 18px;background:var(--surface);color:var(--ink2);font-size:11px" class="num">3.2 / 60.0 GB 使用中</div>
+        <div style="padding:16px 18px 12px"><div style="background:var(--surface);border-radius:8px;padding:9px 12px;color:var(--ink3);font-size:12px">検索 · 159 件</div></div>
+        <div style="flex:1;overflow:hidden;padding:0 8px">
+          <div style="padding:13px 10px;border-radius:6px;display:flex;justify-content:space-between"><span>SmolLM2 360M</span><span class="num" style="color:var(--ink3);font-size:11px">376</span></div>
+          <div style="padding:13px 10px;border-radius:6px;display:flex;justify-content:space-between"><span>LFM2.5 1.2B</span><span class="num" style="color:var(--ink3);font-size:11px">628</span></div>
+          <div style="padding:13px 10px;border-radius:6px;background:var(--hover);display:flex;justify-content:space-between"><span>Gemma 3 1B</span><span class="num" style="color:var(--ink3);font-size:11px">711</span></div>
+          <div style="padding:13px 10px;border-radius:6px;display:flex;justify-content:space-between"><span>Llama 3.2 1B</span><span class="num" style="color:var(--ink3);font-size:11px">879</span></div>
+          <div style="padding:13px 10px;border-radius:6px;display:flex;justify-content:space-between"><span style="color:var(--ink2)">Llama 3.1 70B</span><span class="num" style="color:var(--ink3);font-size:11px">31153</span></div>
+        </div>
+        <div style="padding:14px 18px 18px"><button class="btn btn-pri" style="width:100%">読み込む</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 案C ================= -->
+<section class="dir">
+  <div class="dir-head"><span class="idx">案 C</span><h2>台帳</h2></div>
+  <p class="lead">
+    左に会話の一覧、右に本文。Notion のページのように、<b>計測値は会話の末尾にブロックとして積まれる</b>——
+    測定は別の場所にある付属品ではなく、その会話の一部として一緒に残る。
+    Phase 4 で会話が複数になったときに一番素直に伸びる形でもある。
+  </p>
+
+  <div class="rail">
+    <div class="phone" style="width:100%;max-width:600px">
+      <p class="cap">会話（広い画面）</p>
+      <div class="screen" style="flex-direction:row;height:440px">
+        <div style="width:176px;background:var(--surface);padding:16px 10px;flex:0 0 auto;font-size:12px">
+          <div style="color:var(--ink3);font-size:10.5px;letter-spacing:.1em;padding:0 8px 12px">会話</div>
+          <div style="padding:8px 8px;border-radius:5px;background:var(--hover)">半導体について</div>
+          <div style="padding:8px 8px;border-radius:5px;color:var(--ink2)">iPhone で 2B は載るか</div>
+          <div style="padding:8px 8px;border-radius:5px;color:var(--ink2)">Gemma 3 の日本語</div>
+          <div style="height:18px"></div>
+          <div style="color:var(--ink3);font-size:10.5px;letter-spacing:.1em;padding:0 8px 10px">モデル</div>
+          <div style="padding:0 8px;font-size:11.5px">Gemma 3 1B<div class="num" style="color:var(--ink3);font-size:10.5px">711 MB · ctx 512</div></div>
+        </div>
+        <div style="flex:1;padding:26px 28px;overflow:hidden">
+          <div style="font-size:16px;font-weight:600;margin-bottom:22px">半導体について</div>
+          <div style="color:var(--ink2);font-size:12px;margin-bottom:6px">あなた</div>
+          <div style="margin-bottom:22px">日本語で半導体について説明して</div>
+          <div style="color:var(--ink2);font-size:12px;margin-bottom:6px">Gemma 3 1B</div>
+          <div style="line-height:1.95;margin-bottom:26px">半導体は、導体と絶縁体の中間の電気伝導性を持つ材料です。<span style="color:var(--ink3)">シリコンが代表的で…</span></div>
+          <div style="background:var(--surface);border-radius:8px;padding:16px 18px">
+            <div style="color:var(--ink3);font-size:10.5px;letter-spacing:.11em;margin-bottom:10px">この会話の計測</div>
+            <div class="row"><span class="k">prefill / decode</span><span class="mono">43.6 / 30.0 tok/s</span></div>
+            <div class="row"><span class="k">最初のトークンまで</span><span class="mono">321 ms</span></div>
+            <div class="row"><span class="k">ロード</span><span class="mono">6.2 秒 · キャッシュ</span></div>
+            <div class="row"><span class="k">搭載メモリ</span><span class="qual">読み取れない</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone">
+      <p class="cap">モデル選択</p>
+      <div class="screen">
+        <div class="sbar"><span>モデル</span><span>159</span></div>
+        <div style="padding:0 18px 14px"><div style="background:var(--surface);border-radius:8px;padding:9px 12px;color:var(--ink3);font-size:12px">検索</div></div>
+        <div style="flex:1;overflow:hidden;padding:0 8px">
+          <div style="padding:13px 10px;border-radius:6px"><div>SmolLM2 360M</div><div class="num" style="color:var(--ink3);font-size:11px">376 MB</div></div>
+          <div style="padding:13px 10px;border-radius:6px"><div>LFM2.5 1.2B</div><div class="num" style="color:var(--ink3);font-size:11px">628 MB <span class="qual">· 概算</span></div></div>
+          <div style="padding:13px 10px;border-radius:6px;background:var(--hover)"><div>Gemma 3 1B</div><div class="num" style="color:var(--ink3);font-size:11px">711 MB · キャッシュ済み</div></div>
+          <div style="padding:13px 10px;border-radius:6px"><div>Llama 3.2 1B</div><div class="num" style="color:var(--ink3);font-size:11px">879 MB <span class="qual">· 落ちたことがある</span></div></div>
+          <div style="padding:13px 10px;border-radius:6px"><div style="color:var(--ink2)">Llama 3.1 70B</div><div class="num" style="color:var(--ink3);font-size:11px">31153 MB <span class="qual">· 載るか不明</span></div></div>
+        </div>
+        <div style="padding:14px 18px 18px;display:flex;gap:10px">
+          <button class="btn btn-pri" style="flex:1">読み込む</button>
+          <button class="btn btn-q">削除</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="states">
+    <div class="state">
+      <h5>読み込み中（最も長く見る画面）</h5>
+      <div class="num" style="font-size:30px;font-weight:300;letter-spacing:-.02em;margin-bottom:4px">42<span style="font-size:16px;color:var(--ink3)">%</span></div>
+      <div class="num" style="color:var(--ink3);font-size:11.5px;margin-bottom:16px">298 / 711 MB</div>
+      <div class="bar"><i style="width:42%"></i></div>
+      <div style="color:var(--ink3);font-size:11.5px;margin-top:14px;line-height:1.85">初回は数分かかる。閉じても記録は残る。</div>
+      <button class="btn btn-q" style="margin-top:14px;margin-left:-10px">中止</button>
+    </div>
+    <div class="state">
+      <h5>読み込みに失敗</h5>
+      <div class="mono" style="font-size:11.5px;line-height:1.8;color:var(--ink);word-break:break-all;margin-bottom:12px">AttentionSinkSizeError: Need to specify non-negative attention_sink_size if using sliding window.</div>
+      <div style="color:var(--ink2);font-size:12px;line-height:1.85">端末ではなく設定の問題。このモデルは既定のままでは必ず失敗する。</div>
+      <button class="btn" style="margin-top:16px">記録に残す</button>
+    </div>
+    <div class="state">
+      <h5>WebGPU が使えない</h5>
+      <div style="color:var(--ink2);font-size:12.5px;line-height:1.9">API はあるが GPU が露出していない。GPU なしの Linux、仮想マシン、未対応ドライバがこれに当たる。</div>
+      <div class="mono" style="color:var(--ink3);font-size:11.5px;margin-top:14px">reason: no-adapter</div>
+    </div>
+  </div>
+  <p style="color:var(--ink3);font-size:11.5px;margin-top:20px">読み込み中 / 失敗 / 非対応 の 3 状態は全案共通。ここでは案 C の下にまとめて置いた。</p>
+</section>
+
+<!-- ================= 比較 ================= -->
+<section class="compare">
+  <h2>比較</h2>
+  <div class="tblwrap"><table>
+    <thead><tr><th>案</th><th>計測値の居場所</th><th>強み</th><th>弱み</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>A 収納</td>
+        <td>畳まれている。押すと開く</td>
+        <td>最も静か。会話が主役という指定に最も忠実。iPhone の縦画面で最も余白が取れる</td>
+        <td>測るのが目的なのに、測定値に毎回 1 タップかかる</td>
+      </tr>
+      <tr>
+        <td>B 状態の一行</td>
+        <td>上端に 1 行だけ常駐。押すと開く</td>
+        <td>いま何が載っていて容量がどれだけ空いているかが常に分かる。上限を探る実験と相性が良い</td>
+        <td>1 行のぶん会話の領域が減る。何を 1 行に入れるかの取捨が難しい</td>
+      </tr>
+      <tr>
+        <td>C 台帳</td>
+        <td>会話の末尾にブロックとして積まれる</td>
+        <td>測定が会話と一緒に残る。Phase 4 の複数会話に最も素直に伸びる。広い画面で強い</td>
+        <td>iPhone の縦画面ではサイドバーを畳むしかない。3 案で最も作る量が多い</td>
+      </tr>
+    </tbody>
+  </table></div>
+  <p class="after">
+    ハイブリッドも可。実際に有力なのは <b>「B の一行 + C の末尾ブロック」</b>——
+    常時見えるのは 1 行だけにして、詳細は会話の末尾に残す。A の折りたたみは要らなくなる。<br>
+    案名で呼んでもらえれば組み替える。<b>色や余白の詰め方への指摘もこの段階で受ける。</b>
+  </p>
+</section>
+
+</div>
+</body>
+</html>

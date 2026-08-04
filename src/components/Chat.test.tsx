@@ -64,9 +64,10 @@ test('トークン毎秒を出す', () => {
     },
   }
   render(<ChatPanel ready state={state} busy={false} onSend={vi.fn()} />)
-  expect(screen.getByText('120.5 tok/s')).toBeDefined()
-  expect(screen.getByText('41.3 tok/s')).toBeDefined()
-  expect(screen.getByText('350 ms')).toBeDefined()
+  // 1 行にまとめたので、値ごとに分けて確認する
+  expect(screen.getByText('120.5')).toBeDefined()
+  expect(screen.getByText('41.3')).toBeDefined()
+  expect(screen.getByText('350')).toBeDefined()
 })
 
 test('生成の失敗は握りつぶさない', () => {

@@ -1,9 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
 import { ChatPanel } from '#/components/Chat'
-import { ModelLoaderPanel } from '#/components/ModelLoader'
-import { StoragePanel } from '#/components/StoragePanel'
-import { WebGpuStatusPanel } from '#/components/WebGpuStatus'
+import { ModelPicker } from '#/components/ModelPicker'
+import { StatusBar } from '#/components/StatusBar'
+import { Button } from '#/components/ui'
 import { useCachedModel } from '#/hooks/useCachedModels'
 import { useChat } from '#/hooks/useChat'
 import { useMlcEngine } from '#/hooks/useMlcEngine'
@@ -22,6 +22,8 @@ function Home() {
   const [selectedKey, setSelectedKey] = useState(DEFAULT_MODEL_KEY)
   const [memoryGB, setMemoryGB] = useState<number | undefined>(undefined)
   const [deleting, setDeleting] = useState(false)
+  const [statusOpen, setStatusOpen] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
 
   const choice = findModel(selectedKey)
   // WebGPU の判定が終わるまでは、どちらの版を見るべきか決まらない
@@ -30,16 +32,20 @@ function Home() {
   const { cached, refresh: refreshCache } = useCachedModel(selectedId)
   const { usage, supported: storageSupported, refresh: refreshStorage } = useStorageUsage()
 
+  const ready = engineState.phase === 'ready'
+  const loaded = ready ? engineState.variant : null
+
   // navigator を触るのでマウント後に読む
   useEffect(() => {
     setMemoryGB(deviceMemoryGB())
   }, [])
 
-  // ロードが終わるとキャッシュ済みになり使用量も増えるので取り直す
+  // 読み込みが終わるとキャッシュ済みになり使用量も増えるので取り直す
   useEffect(() => {
     if (engineState.phase === 'ready') {
       refreshCache()
       refreshStorage()
+      setPickerOpen(false)
     }
   }, [engineState.phase, refreshCache, refreshStorage])
 
@@ -55,30 +61,53 @@ function Home() {
     }
   }, [selectedId, refreshCache, refreshStorage])
 
+  const showPicker = !ready || pickerOpen
+
   return (
-    <main>
-      <h1>webllm-app</h1>
-      <WebGpuStatusPanel status={gpu} />
-      <StoragePanel usage={usage} supported={storageSupported} />
-      <ModelLoaderPanel
+    <div className="mx-auto flex h-full max-w-[42rem] flex-col">
+      <StatusBar
         gpu={gpu}
-        state={engineState}
-        selectedKey={selectedKey}
-        cached={cached}
-        deviceMemoryGB={memoryGB}
-        deleting={deleting}
-        onSelect={setSelectedKey}
-        onLoad={() => {
-          if (gpu?.available) load(choice, gpu.capabilities.hasF16)
-        }}
-        onDelete={onDelete}
+        loaded={loaded}
+        usage={usage}
+        storageSupported={storageSupported}
+        expanded={statusOpen}
+        onToggle={() => setStatusOpen((v) => !v)}
       />
-      <ChatPanel
-        ready={engineState.phase === 'ready'}
-        state={chatState}
-        busy={busy}
-        onSend={send}
-      />
-    </main>
+
+      {showPicker && (
+        <ModelPicker
+          gpu={gpu}
+          state={engineState}
+          selectedKey={selectedKey}
+          cached={cached}
+          deviceMemoryGB={memoryGB}
+          deleting={deleting}
+          onSelect={setSelectedKey}
+          onLoad={() => {
+            if (gpu?.available) load(choice, gpu.capabilities.hasF16)
+          }}
+          onDelete={onDelete}
+        />
+      )}
+
+      {ready && !pickerOpen && (
+        <>
+          <ChatPanel ready={ready} state={chatState} busy={busy} onSend={send} />
+          <div className="px-4 pb-5">
+            <Button variant="quiet" onClick={() => setPickerOpen(true)}>
+              モデルを変える
+            </Button>
+          </div>
+        </>
+      )}
+
+      {ready && pickerOpen && (
+        <div className="px-4 pb-5">
+          <Button variant="quiet" onClick={() => setPickerOpen(false)}>
+            会話に戻る
+          </Button>
+        </div>
+      )}
+    </div>
   )
 }

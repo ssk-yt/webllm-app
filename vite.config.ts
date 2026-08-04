@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
@@ -16,7 +17,11 @@ export default defineConfig({
   server: { port: PORT, allowedHosts: TAILNET_HOSTS },
   // PWA とオフライン起動の検証はビルド済み成果物で行うので、preview も同じ口を開ける
   preview: { port: PORT, allowedHosts: TAILNET_HOSTS },
-  plugins: [tanstackRouter({ target: 'react', autoCodeSplitting: true }), viteReact()],
+  plugins: [
+    tanstackRouter({ target: 'react', autoCodeSplitting: true }),
+    viteReact(),
+    tailwindcss(),
+  ],
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     setupFiles: ['./src/test-setup.ts'],

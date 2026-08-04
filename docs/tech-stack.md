@@ -8,6 +8,7 @@
 | ビルドと開発サーバー | Vite | 8.x |
 | UI | React | 19.x |
 | ルーティング | `@tanstack/react-router` | 1.x |
+| CSS | Tailwind v4（`@tailwindcss/vite`） | 4.x |
 | lint / format | Biome | 最新 |
 | テスト | Vitest（+ `fake-indexeddb`） | 最新 |
 | 収集サーバー | Node（`server/`） | Node 25 |
@@ -58,6 +59,14 @@ SSR の一般的な利点である初期表示の速さも効かない。体感�
 WebLLM は Web Worker と WASM を含む。`new Worker(new URL('./x.ts', import.meta.url), { type: 'module' })` の解決とチャンク出力を Vite は素で扱える。Next.js（webpack / Turbopack）だと WASM とワーカーのバンドル設定を足すことになりやすい。
 
 TanStack Router は Vite の上に載るルーティング層で、Vite の代替ではない。画面が増える前提（会話ごとのルート `/c/$conversationId`）があるので入れている。
+
+## Tailwind を選んだ理由
+
+デザイントークンを `@theme` に置き、`docs/DESIGN.md` の表と 1:1 で対応させる。画面と部品が増える Phase 4 以降で、クラス名の設計に悩まずに済む。
+
+**Biome は Tailwind v4 の `@theme` を解釈できない**（パースエラーになる）ので、`src/styles.css` は Biome の対象外にしてある。`reduced-motion` の一括停止で `!important` が要る点も、Biome の `noImportantStyles` と衝突する。CSS の量が増えたら stylelint を検討する。
+
+`public/` 以下（デザインモックの HTML）も Biome の対象外である。実装ではなく検討の記録なので、lint の対象にしない。
 
 ## Biome を選んだ理由
 
