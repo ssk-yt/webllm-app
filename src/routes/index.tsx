@@ -23,6 +23,7 @@ function Home() {
   const [selectedKey, setSelectedKey] = useState(DEFAULT_MODEL_KEY)
   const [memoryGB, setMemoryGB] = useState<number | undefined>(undefined)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [deleteProblem, setDeleteProblem] = useState<string | null>(null)
   const [statusOpen, setStatusOpen] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
 
@@ -59,8 +60,14 @@ function Home() {
   const onDelete = useCallback(
     async (modelId: string) => {
       setDeletingId(modelId)
+      setDeleteProblem(null)
       try {
-        await deleteModel(modelId)
+        const result = await deleteModel(modelId)
+        // 黙って何も起きないのがいちばん困る。消せなかったら言う
+        if (result.problem !== null) setDeleteProblem(result.problem)
+        else if (result.removed === 0) setDeleteProblem('消せるものが見つからなかった')
+      } catch (e) {
+        setDeleteProblem(e instanceof Error ? e.message : String(e))
       } finally {
         setDeletingId(null)
         await refreshCache()
@@ -83,6 +90,7 @@ function Home() {
         cachedModels={cachedModels}
         inventoryChecked={inventoryChecked}
         deletingId={deletingId}
+        deleteProblem={deleteProblem}
         expanded={statusOpen}
         onToggle={() => setStatusOpen((v) => !v)}
         onDelete={onDelete}

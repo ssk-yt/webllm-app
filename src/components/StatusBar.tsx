@@ -20,6 +20,8 @@ interface Props {
   inventoryChecked: boolean
   /** 削除中の model_id */
   deletingId: string | null
+  /** 削除が失敗したときの理由 */
+  deleteProblem: string | null
   expanded: boolean
   onToggle: () => void
   onDelete: (modelId: string) => void
@@ -33,6 +35,7 @@ export function StatusBar({
   cachedModels,
   inventoryChecked,
   deletingId,
+  deleteProblem,
   expanded,
   onToggle,
   onDelete,
@@ -75,6 +78,7 @@ export function StatusBar({
             models={cachedModels}
             checked={inventoryChecked}
             deletingId={deletingId}
+            deleteProblem={deleteProblem}
             onDelete={onDelete}
           />
         </div>
@@ -186,11 +190,13 @@ function CachedModels({
   models,
   checked,
   deletingId,
+  deleteProblem,
   onDelete,
 }: {
   models: CachedModel[] | null
   checked: boolean
   deletingId: string | null
+  deleteProblem: string | null
   onDelete: (modelId: string) => void
 }) {
   if (!checked) return null
@@ -223,8 +229,11 @@ function CachedModels({
             <span className="min-w-0">
               <span className="block truncate text-xs">{m.modelId}</span>
               <span className="block text-[11px] text-ink-3">
-                {/* 読めないときに 0 と出さない */}
-                {m.bytes === null ? (
+                {/* 索引だけ残っている＝読み込みを試して途中で終わった跡。
+                    「ダウンロード済み」と同列に見せない */}
+                {m.indexOnly ? (
+                  <Qual>索引だけが残っている。重みは入っていない</Qual>
+                ) : m.bytes === null ? (
                   <Qual>容量は読めない・{m.entries} ファイル</Qual>
                 ) : (
                   <Num>{formatBytes(m.bytes)}</Num>
@@ -242,6 +251,11 @@ function CachedModels({
           </li>
         ))}
       </ul>
+      {deleteProblem !== null && (
+        <p className="mt-2 break-all font-mono text-[11px] text-ink leading-relaxed">
+          削除できなかった: {deleteProblem}
+        </p>
+      )}
       <p className="mt-2 text-[11px] text-ink-3 leading-relaxed">
         削除すると次に読み込むときは初回ダウンロードからやり直しになる。
       </p>
