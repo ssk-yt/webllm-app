@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import type { ChatState } from '#/hooks/useChat'
+import { Button, Num } from './ui'
 
 interface Props {
-  /** エンジンがまだロードされていないうちは送信させない */
+  /** エンジンがまだ読み込まれていないうちは送信させない */
   ready: boolean
   state: ChatState
   busy: boolean
   onSend: (text: string) => void
 }
 
-// 見た目は Phase 4 で作る。ここは貫通の確認に要る最小限だけ
 export function ChatPanel({ ready, state, busy, onSend }: Props) {
   const [draft, setDraft] = useState('')
 
@@ -23,58 +23,61 @@ export function ChatPanel({ ready, state, busy, onSend }: Props) {
   }
 
   return (
-    <section>
-      <h2>チャット</h2>
-
-      <ol>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <ol className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-6">
         {state.turns.map((turn, i) => (
           // 会話は追記しかされないので index で足りる。永続化は Phase 4
           // biome-ignore lint/suspicious/noArrayIndexKey: 追記のみで並び替えが無い
-          <li key={i}>
-            <strong>{turn.role}</strong>: {turn.content}
+          <li key={i} className={turn.role === 'user' ? 'self-end max-w-[85%]' : ''}>
+            {turn.role === 'user' ? (
+              <div className="rounded-[--radius-bubble] bg-surface px-4 py-2.5 text-sm">
+                {turn.content}
+              </div>
+            ) : (
+              <div className="text-[15px] leading-[1.95] whitespace-pre-wrap">{turn.content}</div>
+            )}
           </li>
         ))}
         {state.streaming !== null && (
-          <li>
-            <strong>assistant</strong>: {state.streaming}
+          <li className="text-[15px] leading-[1.95] whitespace-pre-wrap">
+            {state.streaming}
             {/* 生成中のカーソル。装飾なので読み上げからは外す */}
-            <span aria-hidden="true">▌</span>
+            <span aria-hidden="true" className="text-ink-3">
+              ▌
+            </span>
           </li>
         )}
       </ol>
 
-      <textarea
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        disabled={busy}
-        rows={3}
-        aria-label="メッセージ"
-      />
-      <button type="button" onClick={submit} disabled={busy || draft.trim() === ''}>
-        {busy ? '生成中…' : '送信'}
-      </button>
-
       {state.stats && (
-        <dl>
-          <dt>prefill</dt>
-          <dd>{state.stats.prefillTps.toFixed(1)} tok/s</dd>
-          <dt>decode</dt>
-          <dd>{state.stats.decodeTps.toFixed(1)} tok/s</dd>
-          <dt>最初のトークンまで</dt>
-          <dd>{state.stats.ttftMs} ms</dd>
-          <dt>合計</dt>
-          <dd>
-            {state.stats.e2eMs} ms（prompt {state.stats.promptTokens} / completion{' '}
-            {state.stats.completionTokens} tokens）
-          </dd>
-        </dl>
+        <p className="px-4 text-[11px] text-ink-3">
+          <Num>{state.stats.prefillTps.toFixed(1)}</Num> /{' '}
+          <Num>{state.stats.decodeTps.toFixed(1)}</Num> tok/s · 最初のトークンまで{' '}
+          <Num>{state.stats.ttftMs}</Num> ms · <Num>{state.stats.promptTokens}</Num> /{' '}
+          <Num>{state.stats.completionTokens}</Num> tokens
+        </p>
       )}
 
       {state.error && (
-        <p>
-          生成に失敗した: <code>{state.error}</code>
+        <p className="mx-4 mt-3 rounded-[--radius-card] bg-surface p-4 font-mono text-[11px] leading-relaxed break-all">
+          {state.error}
         </p>
       )}
-    </section>
+
+      <div className="flex gap-2 px-4 pt-3 pb-5">
+        <textarea
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          disabled={busy}
+          rows={1}
+          aria-label="メッセージ"
+          placeholder="メッセージ"
+          className="min-h-11 flex-1 resize-none rounded-[--radius-part] bg-surface px-3 py-2.5 text-sm placeholder:text-ink-3"
+        />
+        <Button variant="primary" onClick={submit} disabled={busy || draft.trim() === ''}>
+          {busy ? '生成中…' : '送信'}
+        </Button>
+      </div>
+    </div>
   )
 }

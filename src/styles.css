@@ -1,13 +1,79 @@
-* {
-  box-sizing: border-box;
+@import 'tailwindcss';
+
+/**
+ * デザイントークン。正は docs/DESIGN.md で、ここはその写しである。
+ * **トークンを足すときは先に docs/DESIGN.md に書く。**
+ */
+@theme {
+  --color-canvas: #191919;
+  --color-surface: #202020;
+  --color-raised: #252525;
+
+  /* 本文は純白にしない。不透明度で階層を作り、色数を増やさない */
+  --color-ink: rgb(255 255 255 / 0.82);
+  --color-ink-2: rgb(255 255 255 / 0.45);
+  --color-ink-3: rgb(255 255 255 / 0.26);
+
+  --color-line: rgb(255 255 255 / 0.075);
+  --color-hover: rgb(255 255 255 / 0.055);
+
+  /* アクセントは 1 色だけ。主操作とフォーカスリング以外に使わない */
+  --color-accent: #5b9bd5;
+  --color-accent-hover: #6ea9dc;
+  --color-accent-active: #4a8ac4;
+  --color-on-accent: #0f1519;
+
+  /* アクセントの半透過にしない。濁る */
+  --color-disabled: rgb(255 255 255 / 0.13);
+
+  --font-sans: 'Zen Kaku Gothic New', ui-sans-serif, -apple-system, 'Hiragino Kaku Gothic ProN',
+    sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+
+  --radius-part: 5px;
+  --radius-card: 8px;
+  --radius-bubble: 12px;
+}
+
+/* ダーク単一にコミットする。書かないと OS ライトでフォームが白く浮く */
+html {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
 }
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
 }
 
-main {
-  width: min(42rem, calc(100% - 2rem));
-  margin: 4rem auto;
+/* 数値は幅を固定する。進捗が動くたびに桁がずれるのを防ぐ */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* 品質床。宣言せず黙って満たす */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

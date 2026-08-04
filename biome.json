@@ -1,8 +1,18 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.5/schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
   "files": {
-    "includes": ["**", "!src/routeTree.gen.ts"]
+    "includes": [
+      "**",
+      "!src/routeTree.gen.ts",
+      "!src/lib/prebuilt.generated.ts",
+      "!src/styles.css",
+      "!public"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -12,7 +22,9 @@
   },
   "linter": {
     "enabled": true,
-    "rules": { "preset": "recommended" }
+    "rules": {
+      "preset": "recommended"
+    }
   },
   "javascript": {
     "formatter": {
@@ -22,6 +34,10 @@
     }
   },
   "assist": {
-    "actions": { "source": { "organizeImports": "on" } }
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
   }
 }

@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>webllm-app ビジュアル方向性 3案</title>
+<style>
+:root{
+  --page:#0e0e10; --page-ink:#e8e8ea; --page-muted:#8f9096; --page-line:#26262b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--page-ink);
+  font-family:ui-sans-serif,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  -webkit-text-size-adjust:100%}
+.wrap{max-width:1400px;margin:0 auto;padding:32px 20px 80px}
+
+/* ---------- intro ---------- */
+.intro{border-bottom:1px solid var(--page-line);padding-bottom:24px;margin-bottom:8px}
+.intro h1{font-size:clamp(22px,3.4vw,34px);margin:0 0 6px;letter-spacing:-.02em}
+.intro .sub{color:var(--page-muted);margin:0 0 18px;font-size:14px;line-height:1.7;max-width:76ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:11.5px;line-height:1;padding:7px 10px;border:1px solid var(--page-line);
+  border-radius:999px;color:var(--page-muted)}
+.chip b{color:var(--page-ink);font-weight:600}
+
+/* ---------- direction shell ---------- */
+.dir{position:relative;overflow:hidden;border-radius:18px;margin:34px 0;padding:28px 24px 30px;
+  border:1px solid var(--page-line)}
+.dir-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px;margin-bottom:10px}
+.tag{font-size:11px;letter-spacing:.14em;padding:5px 9px;border-radius:6px;font-weight:700}
+.dir-head h2{margin:0;font-size:clamp(19px,2.6vw,26px);letter-spacing:-.01em}
+.lead{margin:0 0 16px;font-size:14px;line-height:1.85;max-width:70ch}
+.pills{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:20px}
+.pill{font-size:11px;padding:5px 9px;border-radius:5px;letter-spacing:.02em}
+
+/* ---------- palette ---------- */
+.pal{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.sw{border-radius:9px;padding:9px 11px;min-width:132px;font-size:10.5px;line-height:1.5;
+  border:1px solid rgba(255,255,255,.09)}
+.sw .dot{width:100%;height:22px;border-radius:5px;margin-bottom:7px;display:block}
+.sw .nm{font-weight:700;letter-spacing:.01em}
+.sw .hx{font-family:ui-monospace,Menlo,monospace;opacity:.72}
+.sw .ro{opacity:.62}
+
+/* ---------- mock rail ---------- */
+.rail{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.cap{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;opacity:.5;margin:0 0 7px 2px}
+.phone{width:250px;border-radius:26px;padding:9px;flex:0 0 auto}
+.screen{border-radius:19px;overflow:hidden;height:452px;display:flex;flex-direction:column;font-size:11.5px}
+.col{width:262px;flex:0 0 auto;display:flex;flex-direction:column;gap:14px}
+.card{border-radius:12px;padding:12px;font-size:11.5px}
+
+/* ---------- note ---------- */
+.dir-note{margin-top:20px;padding-top:16px;border-top:1px dashed rgba(255,255,255,.14);
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;font-size:11.5px;line-height:1.7}
+.dir-note h4{margin:0 0 4px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;opacity:.55}
+.risk{color:#e3a08f}
+
+/* ---------- compare ---------- */
+.compare{margin-top:44px}
+.compare h2{font-size:20px;margin:0 0 14px}
+.tblwrap{overflow-x:auto;border:1px solid var(--page-line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:12.5px}
+th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--page-line);vertical-align:top;line-height:1.65}
+th{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--page-muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+.after{color:var(--page-muted);font-size:12.5px;line-height:1.8;margin-top:14px;max-width:80ch}
+
+.deco{position:absolute;pointer-events:none}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes sweep{0%{transform:translateX(-100%)}100%{transform:translateX(320%)}}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+
+/* =========================================================
+   案A  計器盤 / INSTRUMENT
+   ========================================================= */
+.a{--bg:#14161a;--surf:#1c1f24;--surf2:#22262c;--line:#2b3038;--ink:#e6e8ea;--mut:#9aa1a9;
+   --measured:#7fd1c1;--estimated:#d9b26a;--absent:#7f8794;--unknowable:#b46d7a;
+   background:var(--bg);border-color:var(--line);color:var(--ink)}
+.a .tag{background:var(--measured);color:#0d1614}
+.a .pill{background:var(--surf2);color:var(--mut);border:1px solid var(--line)}
+.a .lead{color:#c3c8ce}
+.a .phone{background:#080a0c;border:1px solid var(--line)}
+.a .screen{background:var(--bg)}
+.a .card{background:var(--surf);border:1px solid var(--line)}
+.a .num{font-family:ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.a .btn{background:var(--surf2);color:var(--ink);border:1px solid #39404a;border-radius:8px;
+  padding:8px 12px;font-size:11.5px;font-weight:600;cursor:pointer;transition:background .12s,border-color .12s,transform .08s}
+.a .btn:hover{background:#2a2f37;border-color:#4a525e}
+.a .btn:active{transform:translateY(1px);background:#20242a}
+.a .btn-pri{background:var(--measured);color:#0d1614;border-color:var(--measured)}
+.a .btn-pri:hover{background:#95dccd}
+/* 確度バッジ: 色 + 形の二重符号化 */
+.a .cf{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;letter-spacing:.05em;
+  padding:2px 6px;border-radius:4px;font-weight:700}
+.a .cf::before{content:"";width:7px;height:7px;flex:0 0 auto}
+.a .cf-m{color:var(--measured);background:rgba(127,209,193,.11)}
+.a .cf-m::before{background:var(--measured);border-radius:50%}                    /* ● 実測 */
+.a .cf-e{color:var(--estimated);background:rgba(217,178,106,.11)}
+.a .cf-e::before{background:var(--estimated);transform:rotate(45deg)}              /* ◆ 概算 */
+.a .cf-a{color:var(--absent);background:rgba(127,135,148,.11)}
+.a .cf-a::before{border:1.5px solid var(--absent)}                                /* □ 未取得 */
+.a .cf-u{color:var(--unknowable);background:rgba(180,109,122,.11)}
+.a .cf-u::before{background:repeating-linear-gradient(45deg,var(--unknowable) 0 2px,transparent 2px 4px)} /* ▨ 測定不能 */
+
+/* =========================================================
+   案B  暗室 / DARKROOM
+   ========================================================= */
+.b{--bg:#0d0c0b;--surf:#171614;--surf2:#1f1d1a;--line:#2a2725;--ink:#ece7dd;--mut:#948d81;
+   --amber:#c9873f;
+   background:var(--bg);border-color:var(--line);color:var(--ink);
+   font-family:Georgia,"Hiragino Mincho ProN","Yu Mincho",serif}
+.b .tag{background:var(--amber);color:#17130d}
+.b .pill{background:transparent;color:var(--mut);border:1px solid var(--line)}
+.b .lead{color:#cfc7b9;font-size:14.5px;line-height:2}
+.b .phone{background:#050505;border:1px solid var(--line)}
+.b .screen{background:var(--bg)}
+.b .card{background:var(--surf);border:1px solid var(--line)}
+.b .ui{font-family:ui-sans-serif,-apple-system,sans-serif}
+.b .num{font-family:ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.b .btn{background:var(--surf2);color:var(--ink);border:1px solid #35312c;border-radius:7px;
+  padding:8px 12px;font-size:11.5px;cursor:pointer;font-family:ui-sans-serif,sans-serif;
+  transition:background .22s ease}
+.b .btn:hover{background:#26231f}      /* 光らない。持ち上がるだけ */
+.b .btn:active{background:#1b1917}
+.b .btn-pri{background:var(--amber);color:#17130d;border-color:var(--amber)}
+.b .btn-pri:hover{background:#d5975a}
+.b .rule{height:1px;background:var(--line);margin:10px 0}
+.b .cf{font-size:9.5px;letter-spacing:.06em;padding:1px 0;font-family:ui-sans-serif,sans-serif;
+  border-bottom:1px solid currentColor;opacity:.85}
+.b .cf-m{color:var(--ink);border-bottom-style:solid}
+.b .cf-e{color:var(--amber);border-bottom-style:dashed}
+.b .cf-a{color:var(--mut);border-bottom-style:dotted}
+.b .cf-u{color:var(--mut);border-bottom:0;text-decoration:line-through}
+
+/* =========================================================
+   案C  実行ログ / CONSOLE
+   ========================================================= */
+.c{--bg:#101114;--surf:#17191d;--line:#23262c;--ink:#d7dae0;--mut:#767c87;
+   --sig:#8fa9d6;--warn:#d9b26a;--err:#d08b7a;--ok:#9fbf8f;
+   background:var(--bg);border-color:var(--line);color:var(--ink);
+   font-family:ui-monospace,Menlo,"Osaka-Mono",monospace}
+.c .tag{background:var(--sig);color:#0f1218}
+.c .pill{background:var(--surf);color:var(--mut);border:1px solid var(--line)}
+.c .lead{color:#b3b9c3;font-family:ui-sans-serif,-apple-system,sans-serif}
+.c .phone{background:#07080a;border:1px solid var(--line)}
+.c .screen{background:var(--bg)}
+.c .card{background:var(--surf);border:1px solid var(--line)}
+.c .btn{background:transparent;color:var(--sig);border:1px solid #333944;border-radius:4px;
+  padding:7px 11px;font-size:11px;cursor:pointer;font-family:inherit;transition:none}
+.c .btn:hover{background:var(--sig);color:#0f1218;border-color:var(--sig)}  /* 反転 */
+.c .btn:active{background:#6c86b3}
+.c .btn-pri{background:var(--sig);color:#0f1218;border-color:var(--sig)}
+.c .btn-pri:hover{background:#a8bde3}
+.c .ts{color:#565c66}
+.c .lv{font-weight:700}
+.c .lv-ok{color:var(--ok)} .c .lv-wn{color:var(--warn)} .c .lv-er{color:var(--err)} .c .lv-in{color:var(--sig)}
+.c .caret{display:inline-block;width:6px;height:12px;background:var(--sig);vertical-align:-2px;
+  animation:blink 1.1s steps(1) infinite}
+
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="intro">
+  <h1>webllm-app — ビジュアル方向性 3案</h1>
+  <p class="sub">
+    確定済みの前提: <b>チャットアプリ寄り</b> / <b>ダーク固定</b> / <b>Tailwind</b>。
+    ダークのチャット UI は最も既製品に見えやすい領域なので、<b>3案は配色ではなく情報設計で差をつけている</b>。
+    フォントは外部読み込みができないため OS 近似で表示している（各案に実装フォントを注記）。
+    画面は iPhone を主対象に、会話 / モデル選択 / ロード中 / 計測 / 失敗 / 非対応 の 6 種を全案同じ内容で並べた。
+  </p>
+  <div class="chips">
+    <span class="chip">不変条件 · <b>載らないモデルも選ばせる</b>（無効化しない）</span>
+    <span class="chip">不変条件 · <b>判定できないことは判定できないと出す</b></span>
+    <span class="chip">不変条件 · <b>エラーは謝らず生の文字列を出す</b></span>
+    <span class="chip">不変条件 · システムプロンプト / 生成パラメータ / 画像入力の UI は作らない</span>
+    <span class="chip">品質床 · フォーカス可視 · reduced-motion 尊重 · 色に頼らない二重符号化</span>
+  </div>
+</header>
+
+<!-- ============================ 案A ============================ -->
+<section class="dir a">
+  <div class="deco" style="right:-70px;top:-70px;width:220px;height:220px;border:1px solid #2b3038;border-radius:50%;animation:floaty 9s ease-in-out infinite"></div>
+  <div class="dir-head">
+    <span class="tag">案 A</span>
+    <h2>計器盤 / INSTRUMENT</h2>
+  </div>
+  <p class="lead">
+    会話の右肩に、計器がずっと点いている。数字は消えないし、丸められない。
+    このアプリが本当は測定器であることを隠さず、しかし会話の邪魔もしない——
+    <b>数値には必ず「どこまで信じてよいか」の印が付く</b>。実測なのか、概算なのか、まだ取っていないのか、
+    そもそもこの端末では測れないのか。4つは色だけでなく形でも区別される。
+  </p>
+  <div class="pills">
+    <span class="pill">計器 × ミニマル</span><span class="pill">確度の二重符号化</span>
+    <span class="pill">tabular-nums 常時</span><span class="pill">ニュートラルグレー（青みを抜く）</span>
+  </div>
+
+  <div class="pal">
+    <div class="sw" style="background:#1c1f24"><span class="dot" style="background:#14161a"></span><span class="nm">canvas</span><br><span class="hx">#14161a</span><br><span class="ro">地。青みを抜いた無彩色</span></div>
+    <div class="sw" style="background:#1c1f24"><span class="dot" style="background:#1c1f24"></span><span class="nm">surface</span><br><span class="hx">#1c1f24</span><br><span class="ro">計器パネル面</span></div>
+    <div class="sw" style="background:#1c1f24"><span class="dot" style="background:#7fd1c1"></span><span class="nm">measured</span><br><span class="hx">#7fd1c1</span><br><span class="ro">● 実測値。主操作もこの色</span></div>
+    <div class="sw" style="background:#1c1f24"><span class="dot" style="background:#d9b26a"></span><span class="nm">estimated</span><br><span class="hx">#d9b26a</span><br><span class="ro">◆ 概算・出所が違う数字</span></div>
+    <div class="sw" style="background:#1c1f24"><span class="dot" style="background:#7f8794"></span><span class="nm">absent</span><br><span class="hx">#7f8794</span><br><span class="ro">□ まだ取っていない</span></div>
+    <div class="sw" style="background:#1c1f24"><span class="dot" style="background:repeating-linear-gradient(45deg,#b46d7a 0 4px,#2a2024 4px 8px)"></span><span class="nm">unknowable</span><br><span class="hx">#b46d7a</span><br><span class="ro">▨ この端末では測れない</span></div>
+  </div>
+
+  <div class="rail">
+    <div>
+      <p class="cap">会話</p>
+      <div class="phone"><div class="screen">
+        <div style="padding:9px 11px;border-bottom:1px solid #2b3038;display:flex;justify-content:space-between;align-items:center">
+          <div><div style="font-weight:700;font-size:11.5px">gemma3-1b-it</div>
+          <div style="color:#9aa1a9;font-size:9.5px" class="num">711 MB · ctx 512</div></div>
+          <span class="cf cf-m">実測</span>
+        </div>
+        <div style="flex:1;overflow:hidden;padding:11px;display:flex;flex-direction:column;gap:9px">
+          <div style="align-self:flex-end;max-width:82%;background:#22262c;border:1px solid #2b3038;border-radius:11px 11px 3px 11px;padding:8px 10px">日本語で半導体について説明して</div>
+          <div style="max-width:88%;line-height:1.65;color:#dfe2e5">半導体は、導体と絶縁体の中間の電気伝導性を持つ材料です。<span style="opacity:.45">シリコンが代表的で、不純物を加える…</span></div>
+        </div>
+        <div style="border-top:1px solid #2b3038;padding:8px 11px;display:flex;gap:12px;font-size:9.5px" class="num">
+          <span><span style="color:#9aa1a9">prefill</span> <b style="color:#7fd1c1">43.6</b></span>
+          <span><span style="color:#9aa1a9">decode</span> <b style="color:#7fd1c1">30.0</b></span>
+          <span><span style="color:#9aa1a9">TTFT</span> <b style="color:#7fd1c1">321</b>ms</span>
+        </div>
+        <div style="padding:9px 11px;display:flex;gap:7px">
+          <div style="flex:1;background:#1c1f24;border:1px solid #2b3038;border-radius:8px;padding:8px 10px;color:#6d747d">メッセージ</div>
+          <button class="btn btn-pri">送信</button>
+        </div>
+      </div></div>
+    </div>
+
+    <div>
+      <p class="cap">モデル選択（159件）</p>
+      <div class="phone"><div class="screen">
+        <div style="padding:10px 11px;border-bottom:1px solid #2b3038;font-weight:700">モデル</div>
+        <div style="padding:9px 11px;border-bottom:1px solid #2b3038;color:#6d747d;background:#1c1f24;border-radius:0">検索 / 絞り込み</div>
+        <div style="flex:1;overflow:hidden">
+          <div style="padding:9px 11px;border-bottom:1px solid #22262c;display:flex;justify-content:space-between;gap:8px">
+            <div><div>SmolLM2-360M-Instruct</div><div class="num" style="color:#9aa1a9;font-size:9.5px">376 MB · ctx 4096</div></div>
+            <span class="cf cf-a">未取得</span></div>
+          <div style="padding:9px 11px;border-bottom:1px solid #22262c;background:#1c1f24;border-left:2px solid #7fd1c1;display:flex;justify-content:space-between;gap:8px">
+            <div><div style="font-weight:700">LFM2.5-1.2B-Instruct</div><div class="num" style="color:#9aa1a9;font-size:9.5px">628 MB · ctx 4096</div></div>
+            <span class="cf cf-e">概算</span></div>
+          <div style="padding:9px 11px;border-bottom:1px solid #22262c;display:flex;justify-content:space-between;gap:8px">
+            <div><div>gemma3-1b-it</div><div class="num" style="color:#9aa1a9;font-size:9.5px">711 MB · ctx 512</div></div>
+            <span class="cf cf-m">実測</span></div>
+          <div style="padding:9px 11px;border-bottom:1px solid #22262c;display:flex;justify-content:space-between;gap:8px">
+            <div><div>Llama-3.2-1B-Instruct</div><div class="num" style="color:#9aa1a9;font-size:9.5px">879 MB · ctx 4096</div></div>
+            <span class="cf cf-u">落ちた</span></div>
+          <div style="padding:9px 11px;display:flex;justify-content:space-between;gap:8px;opacity:.75">
+            <div><div>Llama-3.1-70B-Instruct</div><div class="num" style="color:#9aa1a9;font-size:9.5px">31153 MB · ctx 4096</div></div>
+            <span class="cf cf-u">測定不能</span></div>
+        </div>
+        <div style="padding:9px 11px;border-top:1px solid #2b3038;font-size:9.5px;color:#9aa1a9;line-height:1.6">
+          この端末の上限は<b style="color:#b46d7a">読み取れない</b>。載るかどうかは試すまで分からない。
+        </div>
+      </div></div>
+    </div>
+
+    <div>
+      <p class="cap">ロード中（最長の画面）</p>
+      <div class="phone"><div class="screen" style="justify-content:center;padding:16px">
+        <div style="text-align:center">
+          <div class="num" style="font-size:44px;font-weight:700;letter-spacing:-.03em;color:#7fd1c1">42<span style="font-size:20px;opacity:.6">%</span></div>
+          <div class="num" style="color:#9aa1a9;font-size:10.5px;margin-top:2px">298 / 711 MB</div>
+        </div>
+        <div style="height:5px;background:#22262c;border-radius:3px;margin:16px 0 10px;overflow:hidden;position:relative">
+          <div style="width:42%;height:100%;background:#7fd1c1"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#9aa1a9" class="num">
+          <span>Fetching param cache[3/23]</span><span>初回DL</span>
+        </div>
+        <div class="card" style="margin-top:16px;font-size:10px;line-height:1.75;color:#9aa1a9">
+          このモデルは iPhone 15 で <b style="color:#b46d7a">落ちたことがある</b>。<br>
+          落ちても記録は残るので、閉じずに待って構わない。
+        </div>
+        <button class="btn" style="margin-top:12px;width:100%">中止する</button>
+      </div></div>
+    </div>
+
+    <div class="col">
+      <div>
+        <p class="cap">計測 / 環境</p>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;padding:4px 0"><span style="color:#9aa1a9">shader-f16</span><span><b>あり</b> <span class="cf cf-m">実測</span></span></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0"><span style="color:#9aa1a9">maxBufferSize</span><span class="num"><b>4096</b> MB <span class="cf cf-m">実測</span></span></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0"><span style="color:#9aa1a9">vendor</span><span>apple <span class="cf cf-m">実測</span></span></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid #2b3038;margin-top:4px"><span style="color:#9aa1a9">deviceMemory</span><span class="cf cf-u">この端末では測れない</span></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0"><span style="color:#9aa1a9">タブのメモリ上限</span><span class="cf cf-u">どの API にも無い</span></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0"><span style="color:#9aa1a9">ストレージ</span><span class="num"><b>3.2</b> / 60.0 GB <span class="cf cf-m">実測</span></span></div>
+        </div>
+      </div>
+      <div>
+        <p class="cap">失敗</p>
+        <div class="card" style="border-color:#5a3a41;background:#231a1d">
+          <div style="font-weight:700;margin-bottom:5px">ロードに失敗した</div>
+          <div class="num" style="font-size:10px;background:#14161a;border:1px solid #2b3038;border-radius:6px;padding:7px;line-height:1.6;color:#e0b4ba;word-break:break-all">AttentionSinkSizeError: Need to specify non-negative attention_sink_size if using sliding window.</div>
+          <div style="font-size:10px;color:#9aa1a9;margin-top:7px;line-height:1.6">端末ではなく設定の問題。このモデルは prebuilt のままでは必ず失敗する。</div>
+          <button class="btn" style="margin-top:9px">この失敗を記録に残す</button>
+        </div>
+      </div>
+      <div>
+        <p class="cap">WebGPU 非対応</p>
+        <div class="card">
+          <div style="font-weight:700;margin-bottom:5px">WebGPU が使えない</div>
+          <div style="color:#9aa1a9;font-size:10.5px;line-height:1.7">API はあるが GPU が露出していない。GPU なしの Linux・仮想マシン・未対応ドライバがこれに当たる。</div>
+          <div class="num" style="margin-top:7px;font-size:10px;color:#7f8794">reason: no-adapter</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dir-note">
+    <div><h4>実装フォント</h4>IBM Plex Sans / IBM Plex Sans JP（本文）+ IBM Plex Mono（数値・ID）。<br>数値は常に <code>tabular-nums</code>。</div>
+    <div><h4>トークン</h4>radius 8/12/19 · 影なし（境界は 1px 罫）· モーション 80〜120ms · 押下は 1px 沈む</div>
+    <div><h4>強み</h4>数字が主役になり、確度が一目で分かる。色覚に依存しない（形も変える）。issue に貼るスクショの情報量が最大</div>
+    <div class="risk"><h4>リスク</h4>会話が「計器のおまけ」に見えかねない。バッジが多いと騒がしい。B（チャット寄り）の指定からはやや外れる</div>
+  </div>
+</section>
+
+<!-- ============================ 案B ============================ -->
+<section class="dir b">
+  <div class="deco" style="left:-90px;bottom:-90px;width:260px;height:260px;background:radial-gradient(circle,rgba(201,135,63,.09),transparent 70%)"></div>
+  <div class="dir-head">
+    <span class="tag">案 B</span>
+    <h2>暗室 / DARKROOM</h2>
+  </div>
+  <p class="lead">
+    夜、部屋の明かりを落として、手のなかの端末だけが光っている。ここでの「暗い」はハイテクの記号ではなく、
+    <b>静けさ</b>のこと。文字は紙の白、光は琥珀の一点だけ。会話は読み物として大きな行間で置かれ、
+    計測値は会話の下に沈んでいる——見ようとすれば見えるが、読書の邪魔はしない。
+    確度は色ではなく<b>下線の引き方</b>で示す。実線は実測、破線は概算、点線は未取得、取り消し線は測定不能。
+  </p>
+  <div class="pills">
+    <span class="pill">エディトリアル × ミニマル</span><span class="pill">セリフ本文</span>
+    <span class="pill">琥珀ひとつだけ</span><span class="pill">発光しない</span>
+  </div>
+
+  <div class="pal">
+    <div class="sw" style="background:#171614"><span class="dot" style="background:#0d0c0b"></span><span class="nm">night</span><br><span class="hx">#0d0c0b</span><br><span class="ro">地。わずかに暖色に振る</span></div>
+    <div class="sw" style="background:#171614"><span class="dot" style="background:#171614"></span><span class="nm">surface</span><br><span class="hx">#171614</span><br><span class="ro">沈めた情報の層</span></div>
+    <div class="sw" style="background:#171614"><span class="dot" style="background:#ece7dd"></span><span class="nm">paper</span><br><span class="hx">#ece7dd</span><br><span class="ro">本文。純白にしない</span></div>
+    <div class="sw" style="background:#171614"><span class="dot" style="background:#c9873f"></span><span class="nm">amber</span><br><span class="hx">#c9873f</span><br><span class="ro">唯一の光。主操作と概算</span></div>
+    <div class="sw" style="background:#171614"><span class="dot" style="background:#948d81"></span><span class="nm">dusk</span><br><span class="hx">#948d81</span><br><span class="ro">副次テキスト・未取得</span></div>
+  </div>
+
+  <div class="rail">
+    <div>
+      <p class="cap">会話</p>
+      <div class="phone"><div class="screen">
+        <div style="padding:12px 14px;border-bottom:1px solid #2a2725">
+          <div style="font-size:13px">gemma3-1b-it</div>
+          <div class="ui num" style="color:#948d81;font-size:9.5px;margin-top:2px"><span class="cf cf-m">711 MB</span> · <span class="cf cf-m">ctx 512</span></div>
+        </div>
+        <div style="flex:1;overflow:hidden;padding:14px;display:flex;flex-direction:column;gap:14px">
+          <div style="color:#948d81;font-size:11px" class="ui">あなた</div>
+          <div style="margin-top:-10px;line-height:1.9">日本語で半導体について説明して</div>
+          <div class="rule"></div>
+          <div style="line-height:2;font-size:12.5px">半導体は、導体と絶縁体の中間の電気伝導性を持つ材料です。<span style="opacity:.4">シリコンが代表的で…</span></div>
+        </div>
+        <div class="ui" style="border-top:1px solid #2a2725;padding:7px 14px;font-size:9.5px;color:#6f695f" >
+          <span class="num">43.6</span> / <span class="num">30.0</span> tok/s · TTFT <span class="num">321</span>ms
+        </div>
+        <div style="padding:10px 14px;display:flex;gap:8px" class="ui">
+          <div style="flex:1;background:#171614;border:1px solid #2a2725;border-radius:7px;padding:8px 10px;color:#6f695f;font-size:11px">メッセージ</div>
+          <button class="btn btn-pri">送信</button>
+        </div>
+      </div></div>
+    </div>
+
+    <div>
+      <p class="cap">モデル選択（159件）</p>
+      <div class="phone"><div class="screen">
+        <div style="padding:12px 14px;border-bottom:1px solid #2a2725;font-size:13px">モデルを選ぶ</div>
+        <div style="flex:1;overflow:hidden" class="ui">
+          <div style="padding:11px 14px;border-bottom:1px solid #201e1c">
+            <div style="font-size:11.5px">SmolLM2-360M-Instruct</div>
+            <div class="num" style="font-size:9.5px;margin-top:3px"><span class="cf cf-a">376 MB</span> <span style="color:#6f695f">未取得</span></div></div>
+          <div style="padding:11px 14px;border-bottom:1px solid #201e1c;background:#171614">
+            <div style="font-size:11.5px;color:#c9873f">LFM2.5-1.2B-Instruct</div>
+            <div class="num" style="font-size:9.5px;margin-top:3px"><span class="cf cf-e">628 MB</span> <span style="color:#6f695f">概算・第三者ビルド</span></div></div>
+          <div style="padding:11px 14px;border-bottom:1px solid #201e1c">
+            <div style="font-size:11.5px">gemma3-1b-it</div>
+            <div class="num" style="font-size:9.5px;margin-top:3px"><span class="cf cf-m">711 MB</span> <span style="color:#6f695f">この端末で確認済</span></div></div>
+          <div style="padding:11px 14px;border-bottom:1px solid #201e1c">
+            <div style="font-size:11.5px">Llama-3.2-1B-Instruct</div>
+            <div class="num" style="font-size:9.5px;margin-top:3px"><span class="cf cf-u">879 MB</span> <span style="color:#6f695f">初回ロードで落ちた</span></div></div>
+          <div style="padding:11px 14px;opacity:.7">
+            <div style="font-size:11.5px">Llama-3.1-70B-Instruct</div>
+            <div class="num" style="font-size:9.5px;margin-top:3px"><span class="cf cf-u">31153 MB</span> <span style="color:#6f695f">載るかは不明</span></div></div>
+        </div>
+        <div class="ui" style="padding:11px 14px;border-top:1px solid #2a2725;font-size:9.5px;color:#948d81;line-height:1.7">
+          この端末の上限は読み取れない。試すまで分からない。
+        </div>
+      </div></div>
+    </div>
+
+    <div>
+      <p class="cap">ロード中（最長の画面）</p>
+      <div class="phone"><div class="screen" style="justify-content:center;padding:20px;text-align:center">
+        <div style="font-size:15px;line-height:1.8">gemma3-1b-it を<br>読み込んでいる</div>
+        <div class="ui num" style="color:#c9873f;font-size:34px;margin:18px 0 4px;letter-spacing:-.02em">42%</div>
+        <div class="ui num" style="color:#948d81;font-size:10px">298 / 711 MB</div>
+        <div style="height:2px;background:#2a2725;margin:18px 0 8px;overflow:hidden">
+          <div style="width:42%;height:100%;background:#c9873f"></div>
+        </div>
+        <div class="ui" style="font-size:9.5px;color:#6f695f">Fetching param cache[3/23]</div>
+        <div class="ui" style="margin-top:20px;font-size:10.5px;color:#948d81;line-height:1.8">
+          初回は数分かかる。<br>画面を閉じても記録は残る。
+        </div>
+        <button class="btn ui" style="margin-top:16px">中止する</button>
+      </div></div>
+    </div>
+
+    <div class="col">
+      <div>
+        <p class="cap">計測 / 環境</p>
+        <div class="card ui" style="font-size:11px;line-height:1.9">
+          <div style="display:flex;justify-content:space-between"><span style="color:#948d81">shader-f16</span><span class="cf cf-m">あり</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:#948d81">maxBufferSize</span><span class="cf cf-m num">4096 MB</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:#948d81">vendor</span><span class="cf cf-m">apple</span></div>
+          <div class="rule"></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:#948d81">deviceMemory</span><span class="cf cf-u">測れない</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:#948d81">タブの上限</span><span class="cf cf-u">測れない</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:#948d81">ストレージ</span><span class="cf cf-m num">3.2 / 60.0 GB</span></div>
+          <div style="font-size:9.5px;color:#6f695f;margin-top:7px;line-height:1.7">実線＝実測 · 破線＝概算 · 点線＝未取得 · 取消線＝測定不能</div>
+        </div>
+      </div>
+      <div>
+        <p class="cap">失敗</p>
+        <div class="card" style="border-color:#4a3524">
+          <div style="margin-bottom:6px">読み込めなかった</div>
+          <div class="ui num" style="font-size:9.5px;color:#d9a877;line-height:1.7;word-break:break-all">AttentionSinkSizeError: Need to specify non-negative attention_sink_size if using sliding window.</div>
+          <div class="ui" style="font-size:10px;color:#948d81;margin-top:8px;line-height:1.7">端末ではなく設定の問題。このモデルは prebuilt のままでは必ず失敗する。</div>
+          <button class="btn ui" style="margin-top:10px">記録に残す</button>
+        </div>
+      </div>
+      <div>
+        <p class="cap">WebGPU 非対応</p>
+        <div class="card">
+          <div style="margin-bottom:6px">WebGPU が使えない</div>
+          <div class="ui" style="color:#948d81;font-size:10.5px;line-height:1.8">API はあるが GPU が露出していない。GPU なしの Linux・仮想マシン・未対応ドライバがこれに当たる。</div>
+          <div class="ui num" style="margin-top:8px;font-size:9.5px;color:#6f695f">reason: no-adapter</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dir-note">
+    <div><h4>実装フォント</h4>Source Serif 4 / Zen Old Mincho（会話本文）+ Zen Kaku Gothic New（UI）+ JetBrains Mono（数値）</div>
+    <div><h4>トークン</h4>radius 7/12/19 · 影なし · モーション 220ms ease · <b>hover で発光させない</b>（背景がわずかに上がるだけ）</div>
+    <div><h4>強み</h4>夜の iPhone に最適。会話が最も読みやすい。B（チャット寄り）の指定に最も忠実。琥珀 1 色なので破綻しにくい</div>
+    <div class="risk"><h4>リスク</h4>数値の視認性は 3 案で最低。下線での確度表現は日本語だと読みにくい場面がある。セリフ和文は好みが分かれる</div>
+  </div>
+</section>
+
+<!-- ============================ 案C ============================ -->
+<section class="dir c">
+  <div class="deco" style="right:0;top:0;width:120px;height:100%;background:linear-gradient(90deg,transparent,rgba(143,169,214,.05))"></div>
+  <div class="dir-head">
+    <span class="tag">案 C</span>
+    <h2>実行ログ / CONSOLE</h2>
+  </div>
+  <p class="lead">
+    パネルを分けるのをやめる。ダウンロードも、能力判定も、生成も、クラッシュからの復帰も、
+    <b>すべてが 1 本の時系列ログに流れる</b>。会話はそのログの中の一種類でしかない。
+    このアプリの成果物が JSONL の 1 行であることを、そのまま画面の構造にした案。
+    スクロールを遡ればその端末で何が起きたかが全部読めるので、<b>issue に貼る素材が画面のまま出来上がる</b>。
+  </p>
+  <div class="pills">
+    <span class="pill">ターミナル × タイムライン</span><span class="pill">全面等幅</span>
+    <span class="pill">パネルを持たない</span><span class="pill">severity で色分け</span>
+  </div>
+
+  <div class="pal">
+    <div class="sw" style="background:#17191d"><span class="dot" style="background:#101114"></span><span class="nm">console</span><br><span class="hx">#101114</span><br><span class="ro">地</span></div>
+    <div class="sw" style="background:#17191d"><span class="dot" style="background:#8fa9d6"></span><span class="nm">signal</span><br><span class="hx">#8fa9d6</span><br><span class="ro">操作・INFO。緑にしない</span></div>
+    <div class="sw" style="background:#17191d"><span class="dot" style="background:#9fbf8f"></span><span class="nm">ok</span><br><span class="hx">#9fbf8f</span><br><span class="ro">完了</span></div>
+    <div class="sw" style="background:#17191d"><span class="dot" style="background:#d9b26a"></span><span class="nm">warn</span><br><span class="hx">#d9b26a</span><br><span class="ro">概算・注意</span></div>
+    <div class="sw" style="background:#17191d"><span class="dot" style="background:#d08b7a"></span><span class="nm">error</span><br><span class="hx">#d08b7a</span><br><span class="ro">失敗・測定不能</span></div>
+  </div>
+
+  <div class="rail">
+    <div>
+      <p class="cap">会話（ログの中の一種類）</p>
+      <div class="phone"><div class="screen" style="font-size:10px">
+        <div style="padding:8px 10px;border-bottom:1px solid #23262c;display:flex;justify-content:space-between">
+          <span style="color:#8fa9d6">webllm-app</span><span class="ts">iphone-15 / webkit</span>
+        </div>
+        <div style="flex:1;overflow:hidden;padding:8px 10px;line-height:1.85">
+          <div><span class="ts">17:45:02</span> <span class="lv lv-ok">OK  </span> load gemma3-1b-it <span class="ts">6.2s cache</span></div>
+          <div><span class="ts">17:45:19</span> <span class="lv lv-in">USER</span> 日本語で半導体について説明して</div>
+          <div style="padding:3px 0 3px 14px;color:#c6cad2;line-height:1.75">半導体は、導体と絶縁体の中間の電気伝導性を持つ材料です。<span style="opacity:.4">シリコンが…</span><span class="caret"></span></div>
+          <div><span class="ts">17:45:21</span> <span class="lv lv-ok">STAT</span> prefill=<b style="color:#9fbf8f">43.6</b> decode=<b style="color:#9fbf8f">30.0</b> ttft=<b>321</b>ms</div>
+          <div><span class="ts">17:45:21</span> <span class="lv lv-wn">WARN</span> ctx=512 (sliding) 他モデルと比較不可</div>
+        </div>
+        <div style="padding:8px 10px;border-top:1px solid #23262c;display:flex;gap:6px">
+          <span style="color:#8fa9d6">&gt;</span>
+          <div style="flex:1;color:#565c66">message</div>
+          <button class="btn">send</button>
+        </div>
+      </div></div>
+    </div>
+
+    <div>
+      <p class="cap">モデル選択（159件）</p>
+      <div class="phone"><div class="screen" style="font-size:10px">
+        <div style="padding:8px 10px;border-bottom:1px solid #23262c;color:#8fa9d6">select model — 159</div>
+        <div style="padding:7px 10px;border-bottom:1px solid #23262c"><span style="color:#565c66">filter&gt;</span> <span class="caret"></span></div>
+        <div style="flex:1;overflow:hidden;line-height:1.9;padding:6px 10px">
+          <div><span class="lv lv-in">□</span> SmolLM2-360M <span class="ts">376MB</span></div>
+          <div style="background:#1b1f26;margin:0 -10px;padding:0 10px"><span class="lv lv-wn">◆</span> LFM2.5-1.2B <span class="ts">628MB ~est</span></div>
+          <div><span class="lv lv-ok">●</span> gemma3-1b-it <span class="ts">711MB ctx512</span></div>
+          <div><span class="lv lv-er">×</span> Llama-3.2-1B <span class="ts">879MB crashed</span></div>
+          <div><span class="lv lv-in">□</span> Qwen3-0.6B <span class="ts">1403MB</span></div>
+          <div><span class="lv lv-in">□</span> gemma-2-2b-jpn-it <span class="ts">1895MB</span></div>
+          <div style="opacity:.6"><span class="lv lv-er">?</span> Llama-3.1-70B <span class="ts">31153MB</span></div>
+        </div>
+        <div style="padding:8px 10px;border-top:1px solid #23262c;color:#767c87;line-height:1.7">
+          <span class="lv lv-er">?</span> = 載るか不明。上限は読めない
+        </div>
+      </div></div>
+    </div>
+
+    <div>
+      <p class="cap">ロード中（最長の画面）</p>
+      <div class="phone"><div class="screen" style="font-size:10px">
+        <div style="padding:8px 10px;border-bottom:1px solid #23262c;color:#8fa9d6">loading gemma3-1b-it</div>
+        <div style="flex:1;padding:8px 10px;line-height:1.9">
+          <div><span class="ts">17:44:51</span> <span class="lv lv-in">INIT</span> worker started</div>
+          <div><span class="ts">17:44:52</span> <span class="lv lv-in">INFO</span> cache miss — first download</div>
+          <div><span class="ts">17:44:58</span> <span class="lv lv-in">RECV</span> param cache[3/23]</div>
+          <div style="margin:8px -10px;padding:8px 10px;background:#17191d;border-top:1px solid #23262c;border-bottom:1px solid #23262c">
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+              <span style="color:#8fa9d6;font-size:16px">42%</span><span class="ts">298/711 MB</span>
+            </div>
+            <div style="height:8px;background:#101114;border:1px solid #23262c;overflow:hidden">
+              <div style="width:42%;height:100%;background:repeating-linear-gradient(90deg,#8fa9d6 0 6px,transparent 6px 9px)"></div>
+            </div>
+          </div>
+          <div><span class="ts">17:45:02</span> <span class="lv lv-wn">WARN</span> このモデルは iPhone で落ちた記録あり</div>
+          <div><span class="ts">        </span> <span class="ts">記録はロード開始時に書いてある</span></div>
+        </div>
+        <div style="padding:8px 10px;border-top:1px solid #23262c"><button class="btn" style="width:100%">abort</button></div>
+      </div></div>
+    </div>
+
+    <div class="col">
+      <div>
+        <p class="cap">計測 / 環境</p>
+        <div class="card" style="font-size:10px;line-height:1.95">
+          <div><span class="lv lv-ok">●</span> shader-f16 <span style="color:#9fbf8f">true</span></div>
+          <div><span class="lv lv-ok">●</span> maxBufferSize <span style="color:#9fbf8f">4096</span>MB</div>
+          <div><span class="lv lv-ok">●</span> vendor <span style="color:#9fbf8f">apple</span></div>
+          <div><span class="lv lv-er">▨</span> deviceMemory <span style="color:#d08b7a">unreadable</span></div>
+          <div><span class="lv lv-er">▨</span> tabMemoryLimit <span style="color:#d08b7a">no such API</span></div>
+          <div><span class="lv lv-ok">●</span> storage <span style="color:#9fbf8f">3.2</span>/60.0 GB</div>
+          <div style="color:#565c66;margin-top:6px;line-height:1.7">● 実測 ◆ 概算 □ 未取得 ▨ 測定不能</div>
+        </div>
+      </div>
+      <div>
+        <p class="cap">失敗</p>
+        <div class="card" style="border-color:#4a3230;font-size:10px">
+          <div><span class="ts">17:32:10</span> <span class="lv lv-er">FAIL</span> load gemma3-1b-it</div>
+          <div style="color:#d08b7a;line-height:1.75;margin:5px 0;word-break:break-all">AttentionSinkSizeError: Need to specify non-negative attention_sink_size if using sliding window.</div>
+          <div style="color:#767c87;line-height:1.7">端末ではなく設定の問題。prebuilt のままでは必ず失敗する。</div>
+          <button class="btn" style="margin-top:8px">copy as jsonl</button>
+        </div>
+      </div>
+      <div>
+        <p class="cap">WebGPU 非対応</p>
+        <div class="card" style="font-size:10px">
+          <div><span class="lv lv-er">FAIL</span> requestAdapter() → null</div>
+          <div style="color:#767c87;line-height:1.75;margin-top:5px">API はあるが GPU が露出していない。GPU なしの Linux・仮想マシン・未対応ドライバ。</div>
+          <div class="ts" style="margin-top:5px">reason: no-adapter</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dir-note">
+    <div><h4>実装フォント</h4>JetBrains Mono + M PLUS 1 Code（和文等幅）。会話本文だけ行間を広げる</div>
+    <div><h4>トークン</h4>radius 4 · 影なし · <b>トランジションを持たない</b>（hover は即時反転）· カーソルは 1.1s の点滅</div>
+    <div><h4>強み</h4>情報設計そのものが他案と違う。クラッシュ前後の経緯が 1 本で追える。JSONL という成果物と画面が同型。スクショがそのまま報告になる</div>
+    <div class="risk"><h4>リスク</h4><b>B（チャット寄り）の指定から最も遠い。</b>和文の等幅は可読性が落ちる。長い会話には向かない。人を選ぶ</div>
+  </div>
+</section>
+
+<!-- ============================ 比較 ============================ -->
+<section class="compare">
+  <h2>比較</h2>
+  <div class="tblwrap"><table>
+    <thead><tr><th>案</th><th>世界観</th><th>情報設計の違い</th><th>強み</th><th>リスク</th><th>向く場面</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>A 計器盤</b></td>
+        <td>実験装置の前に座っている</td>
+        <td>会話 + 常駐する計器。数値に確度バッジ（色 + 形）</td>
+        <td>数値が最も読める。色覚に依存しない。スクショの情報量が最大</td>
+        <td class="risk">会話が計器のおまけに見える。バッジが騒がしい</td>
+        <td>測定を主目的に回すとき</td>
+      </tr>
+      <tr>
+        <td><b>B 暗室</b></td>
+        <td>夜、暗い部屋で読む</td>
+        <td>会話が主役。計測は下層に沈む。確度は下線の種類</td>
+        <td>夜の iPhone に最適。会話が最も読みやすい。<b>指定（チャット寄り）に最も忠実</b></td>
+        <td class="risk">数値の視認性が最低。下線での確度表現は和文だと弱い</td>
+        <td>実際に使う・人に見せる</td>
+      </tr>
+      <tr>
+        <td><b>C 実行ログ</b></td>
+        <td>ログを読んでいたら会話が混ざっている</td>
+        <td><b>パネルを持たない。</b>全てが 1 本の時系列に流れる</td>
+        <td>クラッシュ前後が 1 本で追える。JSONL と画面が同型。報告がそのまま作れる</td>
+        <td class="risk"><b>チャット寄りの指定から最も遠い。</b>和文等幅の可読性。人を選ぶ</td>
+        <td>上限を探る実験を回すとき</td>
+      </tr>
+    </tbody>
+  </table></div>
+  <p class="after">
+    ハイブリッド指定も可。実際に有力なのは <b>「B の会話画面 + A の確度バッジ」</b>（読みやすさを保ったまま数値の確度を明示）や、
+    <b>「B を基調に、ロード中と失敗だけ C のログ形式」</b>（最も長く見る画面と最も知りたい画面だけログにする）。
+    案名で呼んでもらえれば組み替える。
+  </p>
+</section>
+
+</div>
+</body>
+</html>
