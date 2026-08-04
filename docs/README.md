@@ -11,6 +11,7 @@
 | [data-model.md](./data-model.md) | IndexedDB のストア設計（会話・測定） |
 | [api.md](./api.md) | 収集サーバーの API 設計と保存形式 |
 | [development.md](./development.md) | 開発環境の構成と実機検証の手順 |
+| [deploy.md](./deploy.md) | Vercel への公開と、公開ビルドで変わること |
 | [DESIGN.md](./DESIGN.md) | デザイントークンと UI 規約。UI を書く前に読む |
 | [workflow.md](./workflow.md) | Phase / issue / PR / ラベルの運用、CI の範囲 |
 | [roadmap.md](./roadmap.md) | Phase ごとの内容と受け入れ条件 |

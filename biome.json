@@ -11,7 +11,7 @@
       "!src/routeTree.gen.ts",
       "!src/lib/prebuilt.generated.ts",
       "!src/styles.css",
-      "!public"
+      "!docs/mocks"
     ]
   },
   "formatter": {

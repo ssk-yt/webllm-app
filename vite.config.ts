@@ -25,5 +25,8 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     setupFiles: ['./src/test-setup.ts'],
+    // カスタムモデルの経路もテストで通す。公開ビルドで外れることは
+    // scripts/check-public-build.mjs が成果物側で確かめる
+    env: { VITE_INCLUDE_CUSTOM_MODELS: '1' },
   },
 })

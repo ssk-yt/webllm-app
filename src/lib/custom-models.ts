@@ -29,7 +29,18 @@ interface CustomModel {
 
 const LFM2_5_1B = `${HF}/naklitechie/LFM2.5-1.2B-Instruct-q4f16_1-MLC`
 
-export const CUSTOM_MODELS: CustomModel[] = [
+/**
+ * 公開ビルドには含めない（docs/deploy.md）。
+ *
+ * ここに並ぶのは第三者がコンパイルした wasm である。tailnet 内で自分の端末に対して
+ * 観測目的で動かすのと、不特定多数のブラウザで実行させるのとでは前提が違う。
+ *
+ * **既定を「含めない」にしてある。** 逆にすると外し忘れがそのまま公開事故になる。
+ * 手元で使うときだけ `VITE_INCLUDE_CUSTOM_MODELS=1` を付ける。
+ */
+export const INCLUDED = import.meta.env.VITE_INCLUDE_CUSTOM_MODELS === '1'
+
+const ALL: CustomModel[] = [
   {
     choice: {
       key: 'LFM2.5-1.2B-Instruct',
@@ -48,6 +59,8 @@ export const CUSTOM_MODELS: CustomModel[] = [
     },
   },
 ]
+
+export const CUSTOM_MODELS: CustomModel[] = INCLUDED ? ALL : []
 
 /** `appConfig.model_list` に足すエントリ */
 export const CUSTOM_RECORDS: CustomModelRecord[] = CUSTOM_MODELS.map((m) => m.record)
