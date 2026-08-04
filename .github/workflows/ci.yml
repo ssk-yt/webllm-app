@@ -23,4 +23,6 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
+      # フラグを信じず成果物を見る。ここが公開事故の唯一の歯止め
+      - run: npm run check:public
       - run: npm test

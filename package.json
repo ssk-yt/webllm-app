@@ -9,6 +9,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "gen:models": "node scripts/generate-models.mjs",
+    "check:public": "node scripts/check-public-build.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "biome ci",

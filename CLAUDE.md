@@ -15,6 +15,7 @@
 | `docs/data-model.md` | IndexedDB のストア設計 |
 | `docs/api.md` | 収集サーバーの API と保存形式 |
 | `docs/development.md` | 開発環境と実機検証の手順 |
+| `docs/deploy.md` | Vercel への公開と、公開ビルドで変わること |
 | `docs/DESIGN.md` | デザイントークンと UI 規約。**UI を書く前に読む** |
 | `docs/workflow.md` | issue / PR / ラベル / CI の運用 |
 | `docs/roadmap.md` | Phase ごとの内容と受け入れ条件 |

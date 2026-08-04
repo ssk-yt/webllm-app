@@ -76,6 +76,14 @@ npm run server         # dist/ を配信し、API を開く（既定 3000）
 
 `tailscale serve` を使う。**`tailscale funnel` は使わない。** funnel はインターネットへの公開であり、認証のない書き込み口が外に出る。
 
+### 公開ビルドは測定を送らない
+
+アプリ自体は Vercel で公開している（[deploy.md](./deploy.md)）が、**測定を集めるのは自分の端末からだけ**である。
+
+送信先は環境変数で与え、**公開ビルドでは設定しない。** 設定が無ければ POST せず、レコードは IndexedDB に残るだけになる（[data-model.md](./data-model.md) の設計どおりで、壊れた状態ではない）。
+
+公開版から POST させると認証のない書き込み口がインターネットに出ることになり、funnel を禁止したのと同じ理由に抵触する。
+
 ## Service Worker との関係
 
 Phase 5 で PWA 化するとき、**`/api/` を Service Worker のキャッシュ対象から除外する。** 除外しないと POST が SW に拾われ、送信できたのかどうかが読めなくなる。

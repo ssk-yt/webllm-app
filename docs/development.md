@@ -24,6 +24,13 @@ npm run typecheck  # tsc --noEmit
 npm run lint       # biome ci
 npm run format     # biome format --write
 npm test           # vitest
+npm run check:public  # dist に公開してはいけないものが無いか確かめる
+```
+
+カスタムモデル（prebuilt 外）は既定でビルドに入らない。手元で試すときだけフラグを立てる（[deploy.md](./deploy.md)）。
+
+```bash
+VITE_INCLUDE_CUSTOM_MODELS=1 npm run build
 ```
 
 ## 実機で確認する（重要）
