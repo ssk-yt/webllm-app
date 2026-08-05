@@ -1,7 +1,9 @@
+import { useState } from 'react'
+import type { CachedModel } from '#/lib/cache-inventory'
 import { formatBytes, type StorageUsage, usagePercent } from '#/lib/environment'
 import type { ModelVariant } from '#/lib/models'
 import { UNAVAILABLE_MESSAGE, type WebGpuStatus } from '#/lib/webgpu'
-import { Bar, Num, Qual, Row } from './ui'
+import { Bar, Button, Num, Qual, Row } from './ui'
 
 /**
  * 画面上端に常駐する 1 行。
@@ -14,11 +16,32 @@ interface Props {
   loaded: ModelVariant | null
   usage: StorageUsage | null
   storageSupported: boolean | null
+  /** キャッシュ済みのモデル。null は調べられなかったことを表す */
+  cachedModels: CachedModel[] | null
+  inventoryChecked: boolean
+  /** 削除中の model_id。全消去中は '*' */
+  deletingId: string | null
+  problem: string | null
   expanded: boolean
   onToggle: () => void
+  onDelete: (modelId: string) => void
+  onDeleteAll: () => void
 }
 
-export function StatusBar({ gpu, loaded, usage, storageSupported, expanded, onToggle }: Props) {
+export function StatusBar({
+  gpu,
+  loaded,
+  usage,
+  storageSupported,
+  cachedModels,
+  inventoryChecked,
+  deletingId,
+  problem,
+  expanded,
+  onToggle,
+  onDelete,
+  onDeleteAll,
+}: Props) {
   const percent = usage ? usagePercent(usage) : null
 
   return (
@@ -52,6 +75,15 @@ export function StatusBar({ gpu, loaded, usage, storageSupported, expanded, onTo
           <GpuDetail gpu={gpu} />
           <div className="h-5" />
           <StorageDetail usage={usage} supported={storageSupported} percent={percent} />
+          <div className="h-5" />
+          <CachedModels
+            models={cachedModels}
+            checked={inventoryChecked}
+            deletingId={deletingId}
+            problem={problem}
+            onDelete={onDelete}
+            onDeleteAll={onDeleteAll}
+          />
         </div>
       )}
     </div>
@@ -123,7 +155,7 @@ function StorageDetail({
   return (
     <div>
       <Label>ストレージ</Label>
-      <Row label="使用量">
+      <Row label="使用量（右は見積もり）">
         <Num>
           {formatBytes(usage.usageBytes)} / {formatBytes(usage.quotaBytes)}
         </Num>
@@ -147,6 +179,139 @@ function StorageDetail({
           日間このサイトを開かないだけでもオリジンのデータを丸ごと消す。
         </p>
       )}
+    </div>
+  )
+}
+
+/**
+ * キャッシュ済みモデル。容量を空けたいときはここから消す。
+ *
+ * サイズは prebuilt の既知の値からの**概算**である。実測しようとして端末を
+ * 固めたことがあるので、ここではストレージを読まない（#38）。
+ */
+function CachedModels({
+  models,
+  checked,
+  deletingId,
+  problem,
+  onDelete,
+  onDeleteAll,
+}: {
+  models: CachedModel[] | null
+  checked: boolean
+  deletingId: string | null
+  problem: string | null
+  onDelete: (modelId: string) => void
+  onDeleteAll: () => void
+}) {
+  const busy = deletingId !== null
+
+  if (!checked) return <p className="text-ink-3 text-xs">ダウンロード済みを確認中…</p>
+
+  if (models === null) {
+    return (
+      <div>
+        <Label>ダウンロード済み</Label>
+        {/* 「無い」のと「調べられない」のは違う */}
+        <p className="text-ink-2 text-xs">このブラウザでは調べられない。</p>
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <Label>ダウンロード済み</Label>
+
+      {models.length === 0 ? (
+        <p className="text-ink-2 text-xs">まだ何も保存されていない。</p>
+      ) : (
+        <ul>
+          {models.map((m) => (
+            <li key={m.modelId} className="flex items-center justify-between gap-3 py-1">
+              <span className="min-w-0">
+                <span className="block truncate text-xs">{m.modelId}</span>
+                <span className="block text-[11px] text-ink-3">
+                  {m.indexOnly ? (
+                    <Qual>索引だけが残っている。重みは入っていない</Qual>
+                  ) : m.approxMB === null ? (
+                    <Qual>{m.entries} ファイル</Qual>
+                  ) : (
+                    <>
+                      <Num>{m.approxMB} MB</Num> <Qual>概算</Qual>
+                    </>
+                  )}
+                </span>
+              </span>
+              <Button
+                variant="quiet"
+                className="shrink-0"
+                disabled={busy}
+                onClick={() => onDelete(m.modelId)}
+              >
+                {deletingId === m.modelId ? '削除中…' : '削除'}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {models.length > 0 && (
+        <DeleteAll busy={busy} deletingAll={deletingId === '*'} onConfirm={onDeleteAll} />
+      )}
+
+      {problem !== null && (
+        <p className="mt-2 break-all font-mono text-[11px] text-ink leading-relaxed">
+          削除できなかった: {problem}
+        </p>
+      )}
+      <p className="mt-2 text-[11px] text-ink-3 leading-relaxed">
+        削除すると次に読み込むときは初回ダウンロードからやり直しになる。サイズは prebuilt
+        の値からの概算で、実測は上の使用量のほう。
+      </p>
+    </div>
+  )
+}
+
+/** 数 GB が一度に消えるので、一度確認を挟む */
+function DeleteAll({
+  busy,
+  deletingAll,
+  onConfirm,
+}: {
+  busy: boolean
+  deletingAll: boolean
+  onConfirm: () => void
+}) {
+  const [asking, setAsking] = useState(false)
+
+  if (deletingAll) return <p className="mt-3 text-ink-2 text-xs">全部消している…</p>
+
+  if (!asking) {
+    return (
+      <div className="mt-3">
+        <Button variant="quiet" className="-ml-3" disabled={busy} onClick={() => setAsking(true)}>
+          全部消す
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mt-3 flex items-center gap-2">
+      <span className="text-ink-2 text-xs">全部消す？</span>
+      <Button
+        variant="secondary"
+        disabled={busy}
+        onClick={() => {
+          setAsking(false)
+          onConfirm()
+        }}
+      >
+        消す
+      </Button>
+      <Button variant="quiet" onClick={() => setAsking(false)}>
+        やめる
+      </Button>
     </div>
   )
 }

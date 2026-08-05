@@ -30,8 +30,14 @@ const bar = (over: Partial<Parameters<typeof StatusBar>[0]> = {}) => (
     loaded={null}
     usage={usage}
     storageSupported
+    cachedModels={[]}
+    inventoryChecked
+    deletingId={null}
+    problem={null}
     expanded={false}
     onToggle={vi.fn()}
+    onDelete={vi.fn()}
+    onDeleteAll={vi.fn()}
     {...over}
   />
 )
@@ -87,4 +93,96 @@ test('ストレージが読めない環境では 0 バイトと表示しない',
 test('永続化されていなければ消えうることを伝える', () => {
   render(bar({ usage: { ...usage, persisted: false }, expanded: true }))
   expect(screen.getByText(/7\s*日間/)).toBeDefined()
+})
+
+const model = (over: Partial<import('#/lib/cache-inventory').CachedModel> = {}) => ({
+  modelId: 'gemma3-1b-it-q4f16_1-MLC',
+  approxMB: 711,
+  entries: 18,
+  indexOnly: false,
+  ...over,
+})
+
+test('キャッシュ済みモデルを概算つきで並べる', () => {
+  render(bar({ expanded: true, cachedModels: [model()] }))
+  expect(screen.getByText('gemma3-1b-it-q4f16_1-MLC')).toBeDefined()
+  expect(screen.getByText('711 MB')).toBeDefined()
+  // 実測ではないことを隠さない
+  expect(screen.getAllByText('概算').length).toBeGreaterThan(0)
+})
+
+test('知らない model_id はファイル数だけ出す。0 MB とは言わない', () => {
+  render(bar({ expanded: true, cachedModels: [model({ approxMB: null, entries: 12 })] }))
+  expect(screen.getByText('12 ファイル')).toBeDefined()
+  expect(screen.queryByText(/0 MB/)).toBeNull()
+})
+
+test('索引だけのものはダウンロード済みと同列に見せない', () => {
+  render(bar({ expanded: true, cachedModels: [model({ indexOnly: true })] }))
+  expect(screen.getByText(/索引だけが残っている/)).toBeDefined()
+})
+
+test('削除を押すと model_id を渡す', () => {
+  const onDelete = vi.fn()
+  render(bar({ expanded: true, onDelete, cachedModels: [model()] }))
+  fireEvent.click(screen.getByRole('button', { name: '削除' }))
+  expect(onDelete).toHaveBeenCalledWith('gemma3-1b-it-q4f16_1-MLC')
+})
+
+test('全消去は確認を挟む', () => {
+  const onDeleteAll = vi.fn()
+  render(bar({ expanded: true, onDeleteAll, cachedModels: [model()] }))
+
+  fireEvent.click(screen.getByRole('button', { name: '全部消す' }))
+  // 押しただけでは消さない
+  expect(onDeleteAll).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole('button', { name: '消す' }))
+  expect(onDeleteAll).toHaveBeenCalled()
+})
+
+test('確認をやめられる', () => {
+  const onDeleteAll = vi.fn()
+  render(bar({ expanded: true, onDeleteAll, cachedModels: [model()] }))
+  fireEvent.click(screen.getByRole('button', { name: '全部消す' }))
+  fireEvent.click(screen.getByRole('button', { name: 'やめる' }))
+  expect(onDeleteAll).not.toHaveBeenCalled()
+  expect(screen.getByRole('button', { name: '全部消す' })).toBeDefined()
+})
+
+test('何も入っていなければ全消去は出さない', () => {
+  render(bar({ expanded: true, cachedModels: [] }))
+  expect(screen.getByText('まだ何も保存されていない。')).toBeDefined()
+  expect(screen.queryByRole('button', { name: '全部消す' })).toBeNull()
+})
+
+test('削除中は他の操作を止める', () => {
+  render(bar({ expanded: true, deletingId: 'gemma3-1b-it-q4f16_1-MLC', cachedModels: [model()] }))
+  expect(screen.getByRole('button', { name: '削除中…' }).hasAttribute('disabled')).toBe(true)
+  expect(screen.getByRole('button', { name: '全部消す' }).hasAttribute('disabled')).toBe(true)
+})
+
+test('全消去中はそう出す', () => {
+  render(bar({ expanded: true, deletingId: '*', cachedModels: [model()] }))
+  expect(screen.getByText('全部消している…')).toBeDefined()
+})
+
+test('調べられない環境では「無い」と言わない', () => {
+  render(bar({ expanded: true, cachedModels: null }))
+  expect(screen.getByText('このブラウザでは調べられない。')).toBeDefined()
+})
+
+test('まだ調べていなければ確認中と出す', () => {
+  render(bar({ expanded: true, inventoryChecked: false }))
+  expect(screen.getByText(/ダウンロード済みを確認中/)).toBeDefined()
+})
+
+test('削除に失敗したら黙らない', () => {
+  render(bar({ expanded: true, problem: '消せるものが見つからなかった', cachedModels: [model()] }))
+  expect(screen.getByText(/削除できなかった: 消せるものが見つからなかった/)).toBeDefined()
+})
+
+test('quota は固定の上限ではないと分かる文言にする', () => {
+  render(bar({ expanded: true }))
+  expect(screen.getByText(/見積もり/)).toBeDefined()
 })
